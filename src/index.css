@@ -1,0 +1,111 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --color-petroleo-950: #060F0E;
+  --color-petroleo-900: #0A1A17;
+  --color-petroleo-800: #0E231F;
+  --color-petroleo-700: #132E28;
+  --color-petroleo-600: #1A3D35;
+  --color-petroleo-500: #234E44;
+
+  --color-menta-50: #ECFDF5;
+  --color-menta-100: #D1FAE5;
+  --color-menta-200: #A7F3D0;
+  --color-menta-300: #6EE7B7;
+  --color-menta-400: #34D399;
+  --color-menta-500: #10B981;
+  --color-menta-600: #059669;
+  --color-menta-700: #047857;
+
+  --color-dorado-light: #FCD34D;
+  --color-dorado: #F59E0B;
+  --color-dorado-dark: #D97706;
+
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+/* ── Base ─────────────────────────────────────────── */
+body {
+  @apply bg-petroleo-900 text-white antialiased font-sans;
+}
+
+/* ── Glass utilities ──────────────────────────────── */
+.glass {
+  background: rgba(255, 255, 255, 0.04);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.glass-strong {
+  background: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(32px);
+  -webkit-backdrop-filter: blur(32px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.glass-menta {
+  background: rgba(16, 185, 129, 0.08);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid rgba(16, 185, 129, 0.2);
+}
+
+/* ── Phone simulator ──────────────────────────────── */
+.phone-screen {
+  background: linear-gradient(145deg, #0C1F1D 0%, #0A1A17 50%, #0E231F 100%);
+}
+
+.phone-notch {
+  background: #000;
+  border-radius: 0 0 18px 18px;
+}
+
+/* ── Animations ───────────────────────────────────── */
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-12px); }
+}
+
+@keyframes pulse-menta {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.4); }
+  50%      { box-shadow: 0 0 0 12px rgba(16, 185, 129, 0); }
+}
+
+@keyframes slide-up {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes shimmer {
+  0%   { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.animate-float {
+  animation: float 5s ease-in-out infinite;
+}
+
+.animate-pulse-menta {
+  animation: pulse-menta 2.5s ease-in-out infinite;
+}
+
+.animate-slide-up {
+  animation: slide-up 0.4s ease-out both;
+}
+
+.animate-fade-in {
+  animation: fade-in 0.3s ease-out both;
+}
+
+/* ── Scrollbar ────────────────────────────────────── */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.25); }

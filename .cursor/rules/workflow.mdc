@@ -1,0 +1,31 @@
+---
+description: Protocolo obligatorio de arquitectura, desarrollo y relevo (Handoff) del proyecto Vaivén
+globs: *
+alwaysApply: true
+---
+
+# Protocolo de Trabajo — Vaivén
+
+## Al iniciar cualquier tarea
+
+1. **Lee** `.ai/ARCHITECTURE.md` completo — contiene stack, schema, reglas de negocio y convenciones.
+2. **Lee** `.ai/HANDOFF.md` — contiene el estado actual del proyecto, qué está hecho, qué está en progreso y qué sigue.
+3. **Lee** `GEMINI.md` si necesitas referencia rápida de las reglas maestras.
+
+## Durante el desarrollo
+
+- Código en **inglés** (variables, funciones, tipos). Español solo en strings de UI.
+- Naming: `camelCase` funciones/vars, `PascalCase` tipos/componentes, `UPPER_SNAKE_CASE` constantes.
+- Montos financieros → **enteros en unidad mínima** (céntimos). Nunca `float`.
+- Cada operación que mueva dinero → **idempotente** con `idempotencyKey`.
+- El saldo **se deriva** de la suma de `LedgerEntry`, nunca se edita directamente.
+- El muro social **NUNCA** muestra montos ni moneda.
+- TypeScript estricto: no `any`, no `@ts-ignore`.
+- Validar entradas (zod), manejar errores explícitamente.
+
+## Al terminar una tarea (OBLIGATORIO)
+
+1. **Actualizar** `.ai/HANDOFF.md` → mover a "Listo para Revisión" con módulo, rama, archivos tocados y puntos críticos.
+2. **Redactar** en `.ai/CLAUDE_REQUEST.md` un prompt de auditoría técnico autocontenido para revisión externa.
+3. **Actualizar** `.ai/ARCHITECTURE.md` si se agregaron tablas, endpoints o reglas de negocio.
+4. **Verificar** que compile: `npx tsc --noEmit` y `npm run build` sin errores.
