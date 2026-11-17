@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { Menu, X, Zap } from 'lucide-react'
+import { Menu, X } from 'lucide-react'
 
 export default function Navbar() {
   const [scrolled, setScrolled] = useState(false)
@@ -15,34 +15,47 @@ export default function Navbar() {
     <nav
       className={`fixed top-0 inset-x-0 z-50 transition-all duration-300 ${
         scrolled
-          ? 'glass-strong shadow-lg shadow-black/20'
+          ? 'bg-navy-900/80 backdrop-blur-md border-b border-white/[0.08] shadow-lg shadow-black/20'
           : 'bg-transparent'
       }`}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
           {/* Logo */}
-          <a href="#" className="flex items-center gap-2 group">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-menta-500 to-menta-600 flex items-center justify-center shadow-lg shadow-menta-500/25 group-hover:shadow-menta-500/40 transition-shadow">
-              <Zap className="w-5 h-5 text-white" strokeWidth={2.5} />
+          <a
+            href="#top"
+            aria-label="Vaivén, inicio"
+            className="flex items-center gap-2.5 group focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-300 rounded-lg"
+          >
+            <div className="w-9 h-9 rounded-xl bg-sun-500 flex items-center justify-center shadow-lg shadow-sun-500/20 group-hover:bg-sun-400 transition-colors">
+              <span className="text-lg font-extrabold text-navy-900 leading-none">V</span>
             </div>
-            <span className="text-xl font-bold tracking-tight">
-              Vai<span className="text-menta-400">vén</span>
+            <span className="text-xl font-bold tracking-tight text-cloud-100">
+              Vai<span className="text-sun-500">vén</span>
             </span>
           </a>
 
           {/* Desktop Nav */}
           <div className="hidden md:flex items-center gap-8">
-            <a href="#features" className="text-sm text-white/60 hover:text-white transition-colors">
+            <a
+              href="#features"
+              className="text-sm text-cloud-400 hover:text-cloud-100 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-300 rounded"
+            >
               Características
             </a>
-            <a href="#security" className="text-sm text-white/60 hover:text-white transition-colors">
+            <a
+              href="#security"
+              className="text-sm text-cloud-400 hover:text-cloud-100 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-300 rounded"
+            >
               Seguridad
             </a>
-            <a href="#simulator" className="text-sm text-white/60 hover:text-white transition-colors">
+            <a
+              href="#simulator"
+              className="text-sm text-cloud-400 hover:text-cloud-100 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-300 rounded"
+            >
               Demo
             </a>
-            <button className="px-5 py-2 rounded-full bg-menta-500 hover:bg-menta-400 text-petroleo-900 text-sm font-semibold transition-all hover:shadow-lg hover:shadow-menta-500/25 active:scale-95">
+            <button className="px-5 py-2 rounded-full bg-sun-500 hover:bg-sun-400 active:bg-sun-600 text-navy-900 text-sm font-bold transition-all shadow-lg shadow-sun-500/20 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-300">
               Únete a la Beta
             </button>
           </div>
@@ -50,7 +63,9 @@ export default function Navbar() {
           {/* Mobile hamburger */}
           <button
             onClick={() => setMenuOpen(!menuOpen)}
-            className="md:hidden p-2 text-white/70 hover:text-white transition-colors"
+            aria-label={menuOpen ? 'Cerrar menú' : 'Abrir menú'}
+            aria-expanded={menuOpen}
+            className="md:hidden p-2 text-cloud-300 hover:text-cloud-100 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-300 rounded-lg"
           >
             {menuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
@@ -59,18 +74,30 @@ export default function Navbar() {
 
       {/* Mobile menu */}
       {menuOpen && (
-        <div className="md:hidden glass-strong animate-slide-up border-t border-white/5">
+        <div className="md:hidden bg-navy-900/95 backdrop-blur-md animate-slide-up border-t border-white/[0.08]">
           <div className="px-4 py-4 space-y-3">
-            <a href="#features" onClick={() => setMenuOpen(false)} className="block text-sm text-white/70 hover:text-white py-2">
+            <a
+              href="#features"
+              onClick={() => setMenuOpen(false)}
+              className="block text-sm text-cloud-300 hover:text-cloud-100 py-2"
+            >
               Características
             </a>
-            <a href="#security" onClick={() => setMenuOpen(false)} className="block text-sm text-white/70 hover:text-white py-2">
+            <a
+              href="#security"
+              onClick={() => setMenuOpen(false)}
+              className="block text-sm text-cloud-300 hover:text-cloud-100 py-2"
+            >
               Seguridad
             </a>
-            <a href="#simulator" onClick={() => setMenuOpen(false)} className="block text-sm text-white/70 hover:text-white py-2">
+            <a
+              href="#simulator"
+              onClick={() => setMenuOpen(false)}
+              className="block text-sm text-cloud-300 hover:text-cloud-100 py-2"
+            >
               Demo
             </a>
-            <button className="w-full mt-2 px-5 py-2.5 rounded-full bg-menta-500 hover:bg-menta-400 text-petroleo-900 text-sm font-semibold transition-all active:scale-95">
+            <button className="w-full mt-2 px-5 py-2.5 rounded-full bg-sun-500 hover:bg-sun-400 active:bg-sun-600 text-navy-900 text-sm font-bold transition-all active:scale-95">
               Únete a la Beta
             </button>
           </div>

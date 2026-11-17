@@ -1,6 +1,6 @@
 # Arquitectura de Vaivén — Documento Maestro
 
-> **Última actualización:** 2026-11-15 — Fase 0 completada
+> **Última actualización:** 2026-11-17 — Migración a paleta oficial (ADR #6)
 > **Responsable:** Equipo Vaivén (4 desarrolladores)
 
 ---
@@ -109,28 +109,33 @@ vaiven-prototipo/
 
 ---
 
-## 4. Identidad Visual — Paleta de Colores
+## 4. Identidad Visual — Paleta de Colores Oficial
 
 | Token CSS (Tailwind @theme) | Hex | Uso |
 |---|---|---|
-| `--color-petroleo-950` | `#060F0E` | Fondo phone, cards ultra-oscuras |
-| `--color-petroleo-900` | `#0A1A17` | **Fondo principal de la app** |
-| `--color-petroleo-800` | `#0E231F` | Superficies elevadas |
-| `--color-petroleo-700` | `#132E28` | Bordes sutiles |
-| `--color-petroleo-600` | `#1A3D35` | Hover states |
-| `--color-petroleo-500` | `#234E44` | Elementos terciarios |
-| `--color-menta-500` | `#10B981` | **CTAs principales**, acciones, crecimiento |
-| `--color-menta-400` | `#34D399` | Texto highlight, íconos activos |
-| `--color-menta-300` | `#6EE7B7` | Hovers sobre menta |
-| `--color-dorado` | `#F59E0B` | **Divisa USD**, acentos premium |
-| `--color-dorado-light` | `#FCD34D` | Texto USD en el simulador |
-| `--color-dorado-dark` | `#D97706` | Gradientes dorados |
+| `--color-navy-950` | `#0B1120` | Fondo del teléfono, footer |
+| `--color-navy-900` | `#111827` | **★ Midnight Navy — Fondo principal de la app** |
+| `--color-navy-800` | `#1F2937` | Superficies elevadas / tarjetas |
+| `--color-navy-700` | `#374151` | Bordes, divisores |
+| `--color-navy-600` | `#4B5563` | Hover de superficies |
+| `--color-cloud-50` | `#F9FAFB` | Superficies claras |
+| `--color-cloud-100` | `#F3F4F6` | **★ Cool White — Texto principal / tarjetas claras** |
+| `--color-cloud-300` | `#D1D5DB` | Texto en tarjetas |
+| `--color-cloud-400` | `#9CA3AF` | Texto secundario (mínimo permitido sobre navy, 7.0:1 WCAG AAA) |
+| `--color-sun-300` | `#FFD866` | Hover suave / outline de foco |
+| `--color-sun-400` | `#FFCB3D` | Hover del CTA primario |
+| `--color-sun-500` | `#FFC01A` | **★ Yellow Sun — CTAs principales, highlights, @usuario** |
+| `--color-sun-600` | `#E6A800` | Estado pressed del CTA |
+| `--color-success` | `#34D399` | Semántico: créditos / éxito |
+| `--color-danger` | `#F87171` | Semántico: débitos / error |
 
-### Efectos de UI
+### Superficies y Utilidades de UI
 
-- **Glassmorphism:** `bg-white/5 backdrop-blur-xl border border-white/10` (clase `.glass`)
-- **Glassmorphism fuerte:** `bg-white/10 backdrop-blur-2xl border border-white/15` (clase `.glass-strong`)
-- **Glass menta:** `bg-menta-500/8 backdrop-blur-xl border border-menta-500/20` (clase `.glass-menta`)
+- **Surface:** `bg-navy-800/70 border border-white/[0.08] rounded-2xl` (clase `.surface`)
+- **Surface Raised:** `bg-navy-800 border border-white/[0.12] rounded-2xl shadow-lg shadow-black/30` (clase `.surface-raised`)
+- **Surface Sun:** `bg-sun-500/[0.08] border border-sun-500/25 rounded-2xl` (clase `.surface-sun`)
+- **Botón Primario:** `bg-sun-500 text-navy-900 font-bold hover:bg-sun-400` (clase `.btn-primary`)
+- **Botón Secundario:** `border border-cloud-100/20 text-cloud-100 hover:bg-white/[0.06]` (clase `.btn-secondary`)
 
 ---
 
@@ -411,3 +416,4 @@ enum WithdrawalSpeed {
 | 3 | 2026-11-13 | Paleta definida en CSS `@theme` | Consistencia entre landing y futura PWA |
 | 4 | 2026-11-13 | `LedgerEntry` sin campo `type` (debit/credit) | Se usan dos FK (`debitAccountId`, `creditAccountId`) — más explícito |
 | 5 | 2026-11-13 | Landing page en raíz del proyecto | Se migrará a `/frontend` en Fase 1 cuando se cree el monorepo |
+| 6 | 2026-11-17 | Migración a paleta oficial (Midnight Navy `#111827`, Cool White `#F3F4F6`, Yellow Sun `#FFC01A`) | Reemplaza Petróleo/Menta/Dorado según `.ai/AUDIT_LANDING_DEMO.md` §2.3 para cumplir contraste WCAG AAA y unificar la marca |

@@ -4,73 +4,41 @@
 
 ---
 
-## Auditoría Activa: Fase 0 — Landing Page + Simulador UI
+## Auditoría Activa: Migración Visual y Paleta Oficial (Fase 0)
 
 ```
-Actúa como un Auditor Senior de Código Fintech. Revisa el siguiente código de una landing page con simulador interactivo para "Vaivén", una PWA fintech P2P para Venezuela.
+Actúa como un Auditor Senior de Diseño UI/UX y Frontend Fintech. Revisa la migración visual aplicada a la landing page y simulador interactivo de "Vaivén" (PWA fintech P2P para Venezuela).
 
-CONTEXTO DEL PROYECTO:
-- Stack: React 19 + TypeScript 7 + Vite 8 + Tailwind CSS v4 + Lucide Icons
-- Billetera dual (Bolívares + USD), libro mayor de doble entrada, muro social que NUNCA muestra montos
-- Fase actual: Landing page de pre-lanzamiento con simulador de la app embebido en mockup de teléfono
+CONTEXTO DEL CAMBIO:
+- Se aplicaron las recomendaciones visuales, de UI, accesibilidad y la paleta de colores oficial definidas en `.ai/AUDIT_LANDING_DEMO.md` (§1.3, §2.3), manteniendo intacta la lógica del programa.
+- Paleta oficial obligatoria:
+  - Midnight Navy: `#111827` (`--color-navy-900`, fondos principales) y `#0B1120` (`--color-navy-950`)
+  - Cool White: `#F3F4F6` (`--color-cloud-100`, textos principales) y `#9CA3AF` (`--color-cloud-400`, texto secundario mínimo 7.0:1)
+  - Yellow Sun: `#FFC01A` (`--color-sun-500`, botones primarios, highlights, `@usuario`)
+  - Semánticos: `#34D399` (`--color-success`) y `#F87171` (`--color-danger`)
 
 ARCHIVOS A REVISAR:
-[Pegar aquí los archivos: App.tsx, PhoneSimulator.tsx, Hero.tsx, Features.tsx, Security.tsx, Navbar.tsx, Footer.tsx, index.css]
+[Pegar aquí: index.html, public/favicon.svg, src/index.css, src/App.tsx, src/components/Navbar.tsx, src/components/Hero.tsx, src/components/Features.tsx, src/components/Security.tsx, src/components/Footer.tsx, src/components/PhoneSimulator.tsx]
 
 REVISA ESPECÍFICAMENTE:
 
-1. **Seguridad de la UI:**
-   - ¿Hay algún lugar donde se filtren montos, saldos o moneda en el componente del muro social?
-   - ¿Los datos simulados podrían confundir al usuario haciéndole creer que son reales?
+1. **Cumplimiento estricto de la paleta oficial:**
+   - ¿Queda algún rastro de la paleta antigua (Petróleo `#0A1A17`, Menta `#10B981`, Dorado `#F59E0B`) en CSS, componentes o SVG?
+   - ¿Se respeta la regla de oro de no usar nunca texto blanco/claro sobre fondo Yellow Sun (`#FFC01A`), utilizando siempre `text-navy-900`?
+   - ¿El uso de Yellow Sun se mantiene focalizado en CTAs, `@usuario`, highlights clave y estados activos sin saturar la interfaz?
 
-2. **Calidad de código:**
-   - ¿Hay memory leaks (event listeners, timers sin cleanup)?
-   - ¿Los estados de React están bien manejados (race conditions en el flujo send → success → wall)?
-   - ¿Hay componentes que se renderizan innecesariamente?
+2. **Accesibilidad y Contraste (WCAG 2.2 AA/AAA):**
+   - ¿Todos los textos secundarios cumplen el contraste mínimo usando `text-cloud-400` (`#9CA3AF`) o superior sobre fondos navy?
+   - ¿Están presentes los estados `focus-visible`, atributos ARIA (`role="tablist"`, `aria-selected`, `aria-label`, `aria-expanded`) y el soporte para `prefers-reduced-motion`?
 
-3. **Accesibilidad:**
-   - ¿Los contrastes de color cumplen WCAG AA sobre el fondo oscuro?
-   - ¿Los botones interactivos tienen labels accesibles?
-   - ¿La navegación por teclado funciona en el simulador?
-
-4. **Performance:**
-   - ¿Las animaciones CSS causan layout thrashing?
-   - ¿El Google Fonts @import bloquea el render?
-   - ¿El bundle size es razonable para una landing fintech?
-
-5. **Cumplimiento de ARCHITECTURE.md:**
-   - ¿La paleta de colores está correctamente aplicada?
-   - ¿Las convenciones de naming se respetan?
-   - ¿La regla "montos ocultos en el muro" se cumple en todos los caminos del código?
+3. **Rendimiento Visual y UI en el Simulador:**
+   - ¿Las tarjetas de saldo en `PhoneSimulator.tsx` diferencian claramente Bs y USD mediante bandera, etiqueta y borde lateral sutil sin confundirse con los botones CTA?
+   - ¿El muro social sigue cumpliendo la regla inquebrantable de NUNCA mostrar montos ni moneda?
+   - ¿Se eliminó el exceso de `backdrop-filter` y los orbes con `blur(120px)` en favor de superficies limpias (`.surface`) y `radial-gradient`?
 
 FORMATO DE RESPUESTA:
 Para cada hallazgo, indica:
 - 🔴 Crítico / 🟡 Medio / 🟢 Sugerencia
 - Archivo y línea aproximada
-- Descripción del problema
-- Solución concreta (código corregido cuando sea posible)
-```
-
----
-
-## Plantilla para Futuras Auditorías
-
-```
-Actúa como un Auditor Senior de Código Fintech. Revisa el siguiente código del módulo [NOMBRE_MÓDULO] de "Vaivén", una PWA fintech P2P para Venezuela.
-
-CONTEXTO:
-- Stack: [STACK RELEVANTE]
-- Reglas de negocio clave: El saldo se deriva de LedgerEntry (nunca se edita). Cada transacción genera asientos de suma cero. El muro NUNCA muestra montos. Toda operación financiera requiere idempotencyKey. PIN hasheado con bcrypt/argon2.
-
-ARCHIVOS:
-[PEGAR ARCHIVOS]
-
-REVISA:
-1. Seguridad (inyección, auth bypass, data exposure, race conditions)
-2. Concurrencia (deadlocks, double-spend, transactions serializables)
-3. Casos borde (saldo = 0, monto = 0, moneda mixta, timeout mid-transaction)
-4. Cumplimiento de ARCHITECTURE.md (reglas de negocio, naming, schema)
-5. Tests faltantes o insuficientes
-
-FORMATO: 🔴 Crítico / 🟡 Medio / 🟢 Sugerencia — Archivo:Línea — Problema — Solución concreta.
+- Descripción del problema y solución accionable en código.
 ```

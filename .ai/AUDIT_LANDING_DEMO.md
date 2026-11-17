@@ -89,8 +89,8 @@
 | Pregunta | ¿Se entiende? | Comentario |
 |---|---|---|
 | ¿Qué es Vaivén? | ✅ Sí | "Pago Móvil, pero con dólares y con tus amigos" es un headline excelente: se apoya en un referente que todo venezolano ya conoce. **No lo cambien.** |
-| ¿Cómo funciona? | 🟡 Parcial | "Billetera dual Bs + USD" está bien, pero no queda claro **cómo meto y saco plata** (Pago Móvil / USDT / transferencia). Es la primera duda de cualquier venezolano. |
-| ¿Por qué es seguro? | 🔴 No | Arriba del fold no hay ninguna señal de seguridad. La sección de seguridad existe, pero habla en lenguaje de ingenieros ("libro mayor de doble entrada", "idempotencia", "feature flag", "Regla #1 del PRD") y no responde lo que pregunta el usuario: *¿quién tiene mi plata? ¿qué pasa si Vaivén cierra? ¿me pueden robar?* |
+| ¿Cómo funciona? | 🟡 Parcial | "Billetera dual Bs + USD" está bien, pero no queda claro **cómo meto y saco dinero** (Pago Móvil / USDT / transferencia). Es la primera duda de cualquier venezolano. |
+| ¿Por qué es seguro? | 🔴 No | Arriba del fold no hay ninguna señal de seguridad. La sección de seguridad existe, pero habla en lenguaje de ingenieros ("libro mayor de doble entrada", "idempotencia", "feature flag", "Regla #1 del PRD") y no responde lo que pregunta el usuario: *¿quién tiene mi dinero? ¿qué pasa si Vaivén cierra? ¿me pueden robar?* |
 | ¿Qué hago ahora? | 🔴 Nada | Los 3 botones "Únete a la Beta" (`Navbar.tsx:45,73`, `Hero.tsx:39`) **no tienen `onClick` ni `href`**. La tasa de conversión hoy es 0% por construcción. |
 
 ### 2.2 Hallazgos de UX/UI

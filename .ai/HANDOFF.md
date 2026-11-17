@@ -1,11 +1,49 @@
 # Handoff — Estado del Proyecto Vaivén
 
-> **Última actualización:** 2026-11-16
-> **Actualizado por:** Claude (Opus 5.5) — Auditoría integral de Landing + Demo
+> **Última actualización:** 2026-11-17
+> **Actualizado por:** Antigravity — Migración a paleta oficial y mejoras visuales de auditoría (C1, Q1, C5, Q6, Q8)
 
 ---
 
 ## ✅ Listo para Revisión
+
+### Migración a Paleta Oficial + Mejoras Visuales UI/UX (Fase 0)
+
+| Campo | Detalle |
+|---|---|
+| **Módulo** | Landing Page / Simulador / Identidad Visual |
+| **Rama** | `develop` |
+| **Fecha** | 2026-11-17 |
+| **Archivos modificados** | |
+
+```
+index.html                         — Actualizado theme-color a #111827 (Midnight Navy)
+public/favicon.svg                 — Logo "V" en Yellow Sun (#FFC01A) sobre Midnight Navy (#111827)
+src/index.css                      — @theme con tokens oficiales (navy-*, cloud-*, sun-*, success, danger), .surface*, .btn-*, prefers-reduced-motion, scroll-padding-top
+src/App.tsx                        — Fondo bg-navy-900 text-cloud-100 y radial-gradient optimizado (sin blur pesado)
+src/components/Navbar.tsx          — Paleta Navy/Cloud/Sun, logo "V" unificado, aria-label/aria-expanded, focus-visible
+src/components/Hero.tsx            — Headline con "dólares" en sun-500 y "amigos" subrayado con decoration-sun-500, CTAs con .btn-primary / .btn-secondary
+src/components/Features.tsx        — Tarjetas .surface, acentos sun/cloud, contraste WCAG AA/AAA
+src/components/Security.tsx        — Tarjetas .surface y .surface-sun, acentos sun-500, textos cloud-100/300/400
+src/components/Footer.tsx          — Paleta Navy/Cloud/Sun, logo "V" unificado, CURRENT_YEAR a nivel de módulo
+src/components/PhoneSimulator.tsx  — Paleta oficial, tarjetas diferenciadas por bandera/etiqueta/borde lateral, subcomponentes de vista a nivel de módulo, ARIA roles/labels, float aislado al glow decorativo
+.ai/ARCHITECTURE.md                — Actualizada sección §4 con la paleta oficial y registrado ADR #6
+.ai/HANDOFF.md                     — Este archivo
+.ai/CLAUDE_REQUEST.md              — Prompt de auditoría actualizado para verificar la migración visual
+```
+
+| Decisiones técnicas | |
+|---|---|
+| Paleta oficial | Midnight Navy (`#111827`), Cool White (`#F3F4F6`), Yellow Sun (`#FFC01A`) integrados en `@theme` de Tailwind v4 |
+| Contraste WCAG | Todo el texto secundario usa mínimo `cloud-400` (`#9CA3AF`, ratio 7.0:1 sobre Navy); texto en botones amarillos usa `navy-900` (10.8:1) |
+| Rendimiento móvil | Reemplazados los 3 orbes con `blur(100-120px)` por un `radial-gradient` ligero y tarjetas `.surface` sin `backdrop-filter` masivo |
+| Lógica intacta | Se preservó íntegramente la lógica de estados, montos y flujo del simulador según lo solicitado |
+
+| Puntos críticos / Pendientes del reporte | |
+|---|---|
+| Lógica e interactividad | Quedan pendientes para futuras tareas los cambios de lógica del reporte: formulario de beta (C2), mini-ledger con saldo dinámico y tasas BCV/USDT (Q4/Q5), y limpieza del timer/id en el simulador (T2/T3/T4) |
+
+---
 
 ### Auditoría Integral — Landing Page + Demo (Fase 0)
 
@@ -15,58 +53,6 @@
 | **Rama** | `develop` (commit auditado `7321864`) |
 | **Fecha** | 2026-11-16 |
 | **Archivos creados** | `.ai/AUDIT_LANDING_DEMO.md` (reporte completo + checklist) |
-| **Archivos modificados** | `.ai/HANDOFF.md` (este archivo) |
-| **Código de producción** | ❌ No modificado. Esperando aprobación del equipo. |
-
-**Hallazgos principales (detalle y soluciones en el reporte):**
-
-- 🔴 **Paleta oficial no implementada.** Todo el sitio usa Petróleo/Menta/Dorado; Midnight Navy `#111827`, Cool White `#F3F4F6` y Yellow Sun `#FFC01A` no aparecen en el código. `ARCHITECTURE.md §4` documenta la paleta vieja → requiere **ADR #6** antes de migrar. Tokens y mapa de migración listos en §2.3 del reporte.
-- 🔴 **CTAs "Únete a la Beta" sin acción** (`Navbar.tsx:45,73`, `Hero.tsx:39`): la landing no captura leads.
-- 🔴 **Afirmaciones no verificables o falsas**: "+200 pre-inscritos", "Funciona offline", "PWA instalable".
-- 🔴 **`PhoneSimulator.tsx`**: subcomponentes definidos dentro del render (remontan en cada render), posts con `id: 0` fijo (keys duplicadas al repetir la demo), `setTimeout` sin cleanup.
-- 🔴 **Contraste**: texto `white/20–40` entre 1.9:1 y 3.8:1 (incumple WCAG AA).
-- 🟡 La demo **no muestra tasas BCV/USDT** y el saldo no cambia tras enviar.
-- 🟡 `npx oxlint` → **7 warnings** (el handoff anterior decía 0). `npm run build` ✅ OK.
-- 🟡 `public/_redirects`: redirect a nivel de dominio posiblemente no soportado por Cloudflare Pages; verificar.
-
-**Decisiones bloqueantes para los fundadores** (ver §5 del reporte): aprobación de la paleta/ADR #6, qué tasa aplica Vaivén al convertir, qué significa "dólares" (USD vs USDT, con validación legal), proveedor del formulario de beta, y si se crea `/aliados`.
-
-### Fase 0 — Landing Page Interactiva + Simulador UI
-
-| Campo | Detalle |
-|---|---|
-| **Módulo** | Landing Page / Fase 0 |
-| **Rama** | `develop` (commit inicial `1b836d7`) |
-| **Fecha** | 2026-11-13 |
-| **Archivos creados** | |
-
-```
-index.html                       — HTML base (lang="es", meta tags, theme-color)
-vite.config.ts                   — Vite 8 + React + Tailwind v4 plugin
-package.json                     — Deps: react 19, tailwindcss v4, lucide-react
-public/favicon.svg               — Logo "V" con gradiente menta
-src/main.tsx                     — Entry point
-src/App.tsx                      — Layout + ambient glow orbs
-src/index.css                    — @theme paleta corporativa + glassmorphism + animaciones
-src/components/Navbar.tsx        — Nav fija con glassmorphism al scroll, responsive
-src/components/Hero.tsx          — Hero section con lema, CTAs, social proof
-src/components/PhoneSimulator.tsx — ⭐ Simulador interactivo (wallet/send/wall)
-src/components/Features.tsx      — 6 cards propuesta de valor
-src/components/Security.tsx      — 6 items seguridad + card blindaje social
-src/components/Footer.tsx        — Roadmap visual + status Fase 0
-```
-
-| Decisiones técnicas | |
-|---|---|
-| Tailwind v4 | `@tailwindcss/vite` plugin, colores en `@theme` CSS |
-| Simulador | 3 pantallas (Wallet → Send → Wall) con state machine React |
-| Regla PRD | Muro social NO muestra montos — implementado y verificado |
-| Build | `npm run build` — 0 errores, 0 warnings, ~80 KB gzip |
-
-| Puntos críticos | |
-|---|---|
-| Google Fonts | Se carga vía `@import url()` — considerar `@fontsource/inter` para offline |
-| Assets | Directorio `src/assets/` eliminado — verificar que no queden imports rotos |
 
 ---
 
@@ -78,47 +64,18 @@ src/components/Footer.tsx        — Roadmap visual + status Fase 0
 
 ## 📋 Backlog Inmediato (Siguiente Tarea)
 
-### ⭐ Prioridad 0 — Ejecutar mejoras aprobadas de la auditoría
+### ⭐ Pendientes de Producto / Lógica de la Auditoría (`.ai/AUDIT_LANDING_DEMO.md`)
 
-> Fuente: [`.ai/AUDIT_LANDING_DEMO.md`](AUDIT_LANDING_DEMO.md) §4.2 y checklist §5. **Ejecutar solo los ítems que el equipo apruebe.**
-
-1. **C1** — ADR #6 + reescribir `ARCHITECTURE.md §4` con la paleta oficial (Navy / Cool White / Yellow Sun).
-2. **Q1** — Migrar tokens en `src/index.css` y aplicar el mapa de migración en todos los componentes, `favicon.svg` y `theme-color`.
-3. **C3 / Q7** — Corregir copy: quitar afirmaciones no verificables y jerga interna ("Fase 0", "PRD", "feature flag").
-4. **C4** — Refactor de `PhoneSimulator.tsx` (componentes fuera del render, ids únicos, timer con cleanup). Meta: `npx oxlint` con 0 warnings.
-5. **Q4 / Q5** — Ticker de tasas BCV/USDT (marcado "demo") y saldo derivado en la demo.
-6. **Q6 / C5** — Accesibilidad y contraste (≥ 4.5:1 en todo el texto).
-7. **C2** — Formulario de lista de espera (cuando se decida el proveedor).
-
-La Fase 1 (backend) puede avanzar en paralelo; estas tareas solo tocan el frontend.
+1. **C4 (Lógica)** — En `PhoneSimulator.tsx`: generar IDs únicos por post, limpiar `setTimeout` con `useRef` y mover el reset de `sendStep` al handler de cambio de tab.
+2. **Q4 / Q5** — Ticker de tasas BCV/USDT (marcado "demo") y saldo derivado en la demo.
+3. **C3 / Q7** — Ajustar copy comercial y textos según validación legal/fundadores.
+4. **C2** — Conectar CTAs "Únete a la Beta" a formulario real cuando se defina proveedor.
 
 ### Fase 1, Sprint 1 — Backend Core + Ledger Engine
 
-1. **Inicializar backend:**
-   - Crear `/backend` con Node.js + Express + TypeScript
-   - Configurar Prisma con PostgreSQL
-   - Aplicar schema de `ARCHITECTURE.md` (sección 5)
-
-2. **Motor del Libro Mayor (`ledger-service.ts`):**
-   - `createP2PTransfer(senderId, receiverId, currency, amountMinor, idempotencyKey, note?)`
-   - `createConversion(userId, fromCurrency, toCurrency, rateQuoteId, amountMinor, idempotencyKey)`
-   - `getBalance(accountId)` → derivado de suma de `LedgerEntry`
-   - Transacciones serializables con `SELECT ... FOR UPDATE`
-
-3. **Tests unitarios obligatorios:**
-   - Suma cero: para cada transacción, `Σ débitos = Σ créditos` por moneda
-   - Idempotencia: misma `idempotencyKey` → mismo resultado sin re-ejecutar
-   - Sin negativos: transferencia que deje saldo < 0 → rechazada
-   - Concurrencia: dos transfers simultáneos al mismo sender → solo uno procede si saldo insuficiente
-
----
-
-## 🗒️ Notas para el Próximo Agente
-
-- El proyecto actualmente es **solo frontend** (landing page en la raíz). En Fase 1, la estructura se reorganizará en monorepo con `/frontend` y `/backend`.
-- La landing page se puede servir con `npm run dev` (Vite dev server en `:5173`).
-- El schema Prisma documentado en `ARCHITECTURE.md` sección 5 es el diseño aprobado — implementar tal cual, salvo que se encuentre un problema técnico justificado (documentar en ADR).
-- Verificar que la versión de Node.js del entorno soporte las features usadas (ESM, etc.).
+1. **Inicializar backend:** Crear `/backend` con Node.js + Express + TypeScript + Prisma + PostgreSQL.
+2. **Motor del Libro Mayor (`ledger-service.ts`):** Transferencias P2P, conversiones con `RateQuote` y saldo derivado con transacciones serializables.
+3. **Tests unitarios obligatorios:** Suma cero, idempotencia, sin saldos negativos, concurrencia.
 
 ---
 
@@ -128,4 +85,5 @@ La Fase 1 (backend) puede avanzar en paralelo; estas tareas solo tocan el fronte
 |---|---|---|---|
 | 2026-11-13 | Antigravity (Gemini) | Fase 0: Landing Page + Simulador | ✅ Completada |
 | 2026-11-15 | Antigravity (Gemini) | Setup infraestructura AI (.ai/, GEMINI.md, .cursor/) | ✅ Completada |
-| 2026-11-16 | Claude (Opus 5.5) | Auditoría integral Landing + Demo → `.ai/AUDIT_LANDING_DEMO.md` | ✅ Completada (pendiente aprobación de mejoras) |
+| 2026-11-16 | Claude (Opus 5.5) | Auditoría integral Landing + Demo → `.ai/AUDIT_LANDING_DEMO.md` | ✅ Completada |
+| 2026-11-17 | Antigravity (Gemini) | Migración visual a paleta oficial (Navy / Cool White / Yellow Sun) + mejoras UI | ✅ Completada |

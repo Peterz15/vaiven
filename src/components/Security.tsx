@@ -57,43 +57,43 @@ export default function Security() {
   return (
     <section id="security" className="py-24 relative">
       {/* Subtle divider glow */}
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-2/3 h-px bg-gradient-to-r from-transparent via-menta-500/20 to-transparent" />
+      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-2/3 h-px bg-gradient-to-r from-transparent via-sun-500/25 to-transparent" />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col lg:flex-row gap-16 items-start">
           {/* Left – intro */}
           <div className="lg:w-[380px] lg:sticky lg:top-24 shrink-0">
-            <p className="text-menta-400 text-sm font-semibold uppercase tracking-wider mb-3">
+            <p className="text-sun-500 text-sm font-semibold uppercase tracking-wider mb-3">
               Seguridad Fintech
             </p>
-            <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight mb-4">
+            <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-cloud-100 mb-4">
               Construida para{' '}
-              <span className="bg-gradient-to-r from-menta-400 to-menta-600 bg-clip-text text-transparent">
+              <span className="text-sun-500">
                 Venezuela
               </span>
             </h2>
-            <p className="text-white/45 text-base leading-relaxed mb-6">
+            <p className="text-cloud-400 text-base leading-relaxed mb-6">
               No es solo encriptación. Vaivén fue diseñada entendiendo las amenazas
               reales del contexto venezolano: extorsión digital, ingeniería social y
               exposición de datos financieros.
             </p>
 
             {/* Highlight card */}
-            <div className="rounded-2xl p-5 glass-menta">
+            <div className="p-5 surface-sun">
               <div className="flex items-center gap-3 mb-3">
-                <div className="w-10 h-10 rounded-xl bg-menta-500/20 flex items-center justify-center">
-                  <ShieldCheck className="w-5 h-5 text-menta-400" />
+                <div className="w-10 h-10 rounded-xl bg-sun-500/20 flex items-center justify-center">
+                  <ShieldCheck className="w-5 h-5 text-sun-500" />
                 </div>
                 <div>
-                  <p className="text-sm font-bold text-white">Blindaje Social</p>
-                  <p className="text-[11px] text-menta-300/60">Regla #1 del PRD</p>
+                  <p className="text-sm font-bold text-cloud-100">Blindaje Social</p>
+                  <p className="text-[11px] text-sun-300">Regla #1 del PRD</p>
                 </div>
               </div>
-              <p className="text-xs text-white/50 leading-relaxed">
-                El muro social está detrás de un <span className="text-menta-400 font-medium">feature flag</span> independiente. 
+              <p className="text-xs text-cloud-300 leading-relaxed">
+                El muro social está detrás de un <span className="text-sun-500 font-medium">feature flag</span> independiente. 
                 Si se detecta riesgo, se desactiva sin afectar los pagos. La visibilidad por defecto
                 es "Solo amigos" y una transacción publicada solo puede hacerse
-                <span className="text-white font-medium"> más privada</span>, nunca más pública.
+                <span className="text-cloud-100 font-medium"> más privada</span>, nunca más pública.
               </p>
             </div>
           </div>
@@ -103,13 +103,13 @@ export default function Security() {
             {items.map((item, i) => (
               <div
                 key={i}
-                className="group rounded-2xl p-5 glass hover:bg-white/[0.06] transition-all duration-300 hover:border-menta-500/15"
+                className="group p-5 surface hover:bg-navy-800 transition-all duration-300 hover:border-sun-500/20"
               >
-                <div className="w-10 h-10 rounded-xl bg-menta-500/10 text-menta-400 flex items-center justify-center mb-3 group-hover:bg-menta-500/15 transition-colors">
+                <div className="w-10 h-10 rounded-xl bg-sun-500/10 text-sun-500 flex items-center justify-center mb-3 group-hover:bg-sun-500/20 transition-colors">
                   {item.icon}
                 </div>
-                <h3 className="text-sm font-bold text-white mb-1.5">{item.title}</h3>
-                <p className="text-xs text-white/40 leading-relaxed">{item.description}</p>
+                <h3 className="text-sm font-bold text-cloud-100 mb-1.5">{item.title}</h3>
+                <p className="text-xs text-cloud-400 leading-relaxed">{item.description}</p>
               </div>
             ))}
           </div>
