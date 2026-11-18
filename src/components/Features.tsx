@@ -1,6 +1,6 @@
 import {
   Banknote,
-  ArrowRightLeft,
+  Landmark,
   Zap,
   ShieldCheck,
   Smartphone,
@@ -20,14 +20,14 @@ const features: Feature[] = [
     icon: <Banknote className="w-6 h-6" />,
     title: '0% Comisión P2P',
     description:
-      'Envía Bolívares o Dólares a cualquier @usuario sin pagar comisión. Más barato que el Pago Móvil bancario.',
+      'Envía Bolívares a cualquier @usuario sin pagar comisión. Entre usuarios de Vaivén, mover dinero es gratis.',
     accent: 'sun',
   },
   {
-    icon: <ArrowRightLeft className="w-6 h-6" />,
-    title: 'Billetera Dual',
+    icon: <Landmark className="w-6 h-6" />,
+    title: 'Recarga y Retira por Pago Móvil',
     description:
-      'Dos cuentas independientes: Bolívares y USD. Convierte entre ambas con tasa BCV y spread transparente.',
+      'Recarga tu saldo en Bolívares con un Pago Móvil y retíralo a tu banco cuando quieras. Un operador valida cada operación.',
     accent: 'cloud',
   },
   {
@@ -46,16 +46,16 @@ const features: Feature[] = [
   },
   {
     icon: <Smartphone className="w-6 h-6" />,
-    title: 'PWA Instalable',
+    title: 'Hecha para Datos Móviles',
     description:
-      'Instálala como app desde el navegador. Funciona offline y está optimizada para redes lentas en Venezuela.',
+      'Liviana y rápida incluso con conexión inestable. Si la red se cae a mitad de un pago, nunca se cobra dos veces.',
     accent: 'sun',
   },
   {
     icon: <Globe className="w-6 h-6" />,
     title: 'Preparada para Escalar',
     description:
-      'Fase 2 incluye cuentas comerciales, QR, Split Bill y conexión con APIs bancarias. Hoy P2P, mañana ecosistema.',
+      'Hoy, pagos entre amigos. Mañana: cobros para comercios y conexión directa con los bancos.',
     accent: 'cloud',
   },
 ]
@@ -91,8 +91,8 @@ export default function Features() {
             </span>
           </h2>
           <p className="text-cloud-400 text-base leading-relaxed">
-            Diseñada para la realidad venezolana: redes lentas, economía dual y
-            necesidad de privacidad real.
+            Diseñada para la realidad venezolana: redes lentas, pagos entre panas
+            y necesidad de privacidad real.
           </p>
         </div>
 
@@ -103,7 +103,7 @@ export default function Features() {
             return (
               <div
                 key={i}
-                className={`group p-6 surface transition-all duration-300 ${a.border} hover:bg-navy-800 ${a.glow} hover:shadow-xl`}
+                className={`group p-6 surface transition-all duration-300 ${a.border} hover:bg-obsidian-800 ${a.glow} hover:shadow-xl`}
               >
                 <div
                   className={`w-12 h-12 rounded-xl ${a.iconBg} ${a.iconText} flex items-center justify-center mb-4`}

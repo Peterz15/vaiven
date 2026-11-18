@@ -11,14 +11,14 @@ export default function Hero() {
             {/* Badge */}
             <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full surface text-xs text-sun-500 font-medium mb-6">
               <span className="w-1.5 h-1.5 rounded-full bg-sun-500 animate-pulse" />
-              Fase 0 — Pre-lanzamiento Venezuela
+              Beta cerrada · Venezuela
             </div>
 
             {/* Headline */}
             <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold leading-[1.1] tracking-tight text-cloud-100 mb-6">
-              Pago Móvil, pero con{' '}
+              Pago Móvil, pero{' '}
               <span className="text-sun-500">
-                dólares
+                al instante
               </span>{' '}
               y con tus{' '}
               <span className="text-cloud-100 underline decoration-sun-500 decoration-4 underline-offset-4">
@@ -28,10 +28,10 @@ export default function Hero() {
             </h1>
 
             <p className="text-base sm:text-lg text-cloud-400 leading-relaxed mb-8 max-w-lg mx-auto lg:mx-0">
-              Billetera dual Bs&nbsp;+&nbsp;USD. Envía dinero a cualquier{' '}
+              La red social de pagos en Bolívares. Envía a cualquier{' '}
               <span className="text-sun-500 font-medium">@usuario</span> al instante con{' '}
-              <span className="text-cloud-100 font-semibold">0% de comisión</span>. Tu dinero,
-              tu control, tu privacidad.
+              <span className="text-cloud-100 font-semibold">0% de comisión</span> y comparte el
+              momento con tus amigos, sin mostrar nunca el monto.
             </p>
 
             {/* CTAs */}
@@ -49,23 +49,21 @@ export default function Hero() {
               </a>
             </div>
 
-            {/* Social proof */}
-            <div className="flex items-center gap-4 mt-8 justify-center lg:justify-start">
-              <div className="flex -space-x-2" aria-hidden="true">
-                {['😎', '👩‍🎨', '👨‍💻', '👨‍🍳'].map((e, i) => (
-                  <div
-                    key={i}
-                    className="w-8 h-8 rounded-full bg-navy-800 border-2 border-navy-900 flex items-center justify-center text-xs"
-                  >
-                    {e}
-                  </div>
-                ))}
-              </div>
-              <div>
-                <p className="text-sm font-semibold text-cloud-100">+200 pre-inscritos</p>
-                <p className="text-xs text-cloud-400">esperando la beta</p>
-              </div>
-            </div>
+            {/* How it works (Bs only) */}
+            <ul className="mt-8 flex flex-wrap items-center justify-center lg:justify-start gap-x-5 gap-y-2 text-sm text-cloud-300">
+              <li className="flex items-center gap-2">
+                <span className="w-1.5 h-1.5 rounded-full bg-sun-500" aria-hidden="true" />
+                Recarga por Pago Móvil
+              </li>
+              <li className="flex items-center gap-2">
+                <span className="w-1.5 h-1.5 rounded-full bg-sun-500" aria-hidden="true" />
+                Envía gratis a cualquier @
+              </li>
+              <li className="flex items-center gap-2">
+                <span className="w-1.5 h-1.5 rounded-full bg-sun-500" aria-hidden="true" />
+                Retira a tu banco
+              </li>
+            </ul>
           </div>
 
           {/* ── Right: Phone Simulator ── */}

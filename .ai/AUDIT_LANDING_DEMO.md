@@ -20,7 +20,7 @@
 
 **Las 3 cosas que haría primero:**
 1. Conectar el CTA a una lista de espera real (aunque sea Tally/Formspree) y medirla.
-2. Migrar a la paleta oficial con tokens semánticos (sección 2.3) y registrar el cambio como ADR #6.
+2. Migrar a la paleta oficial con tokens semánticos (sección 2.3) y registrar el cambio como ADR #15.
 3. Hacer que la demo muestre la tasa BCV/USDT, el saldo que baja tras enviar y el paso del PIN.
 
 ---
@@ -333,7 +333,7 @@ Así, los mismos principios que venden en la sección de seguridad se *ven* func
 
 | # | Acción | Archivos | Esfuerzo |
 |---|---|---|---|
-| C1 | **Decidir la paleta y registrar ADR #6** en `ARCHITECTURE.md §4` (reemplazar Petróleo/Menta/Dorado por Navy/Cool White/Yellow Sun). Sin esto, cada agente seguirá generando UI verde. | `.ai/ARCHITECTURE.md` | 30 min |
+| C1 | **Decidir la paleta y registrar ADR #15** en `ARCHITECTURE.md §4` (reemplazar Petróleo/Menta/Dorado por Navy/Cool White/Yellow Sun). Sin esto, cada agente seguirá generando UI verde. | `.ai/ARCHITECTURE.md` | 30 min |
 | C2 | **CTAs funcionales**: capturar leads (teléfono + @usuario deseado). Sin backend: Tally / Formspree / Google Form embebido. Añadir aviso de privacidad mínimo junto al formulario. | `Navbar.tsx`, `Hero.tsx`, nuevo `BetaSignup.tsx` | 2–3 h |
 | C3 | **Quitar afirmaciones falsas o no verificables**: "+200 pre-inscritos", "Funciona offline", "PWA instalable" (como hecho presente). | `Hero.tsx`, `Features.tsx` | 15 min |
 | C4 | **Bug de keys duplicadas + timer sin cleanup** (T2, T3) y **componentes definidos en render** (T1). | `PhoneSimulator.tsx` | 1–2 h |
@@ -374,7 +374,7 @@ Así, los mismos principios que venden en la sección de seguridad se *ven* func
 
 > Ejecutar **solo** los ítems que el equipo marque como aprobados. Respetar la Regla de Cierre de `GEMINI.md`.
 
-- [ ] **C1** — ADR #6 + reescribir `ARCHITECTURE.md §4` con los tokens de la sección 2.3.
+- [ ] **C1** — ADR #15 + reescribir `ARCHITECTURE.md §4` con los tokens de la sección 2.3.
 - [ ] **Q1** — Migrar tokens en `index.css` y aplicar el mapa de migración en todos los componentes.
 - [ ] **C3 / Q7** — Corregir copy (afirmaciones falsas, jerga técnica, "Fase 0").
 - [ ] **C4** — Refactor de `PhoneSimulator.tsx`: componentes fuera del render, ids únicos, timer con cleanup, reset de `sendStep` en el handler. Verificar `npx oxlint` → 0 warnings.
@@ -387,7 +387,7 @@ Así, los mismos principios que venden en la sección de seguridad se *ven* func
 
 ### Decisiones que necesitan a los fundadores (bloqueantes)
 
-1. ¿Aprobada la paleta oficial y el ADR #6? ¿Se mantiene alguna diferenciación de color entre Bs y USD?
+1. ¿Aprobada la paleta oficial y el ADR #15? ¿Se mantiene alguna diferenciación de color entre Bs y USD?
 2. ¿Qué tasa aplica Vaivén al convertir (BCV, USDT o una propia) y cómo se comunica? (con validación legal)
 3. ¿"Dólares" en Vaivén es USD custodiado, USDT o ambos? Afecta el copy de toda la landing.
 4. ¿Proveedor del formulario de lista de espera y qué datos se piden (teléfono, @usuario, ciudad)?

@@ -1,0 +1,266 @@
+// Vaivén — Prisma schema (MVP / Fase 1)
+// Fuente: .ai/PRD.md + .ai/ARCHITECTURE.md §5
+// Los CHECK y triggers de inmutabilidad NO se pueden declarar en Prisma:
+// viven en prisma/constraints.sql y se añaden a la primera migración
+// (`prisma migrate dev --create-only`, pegar el SQL al final de migration.sql).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                String     @id @default(cuid())
+  username          String     @unique // @usuario (lowercase, alphanum + underscore)
+  displayName       String // Se muestra con apellidos ocultos en la búsqueda P2P
+  phoneEncrypted    Bytes // E.164 cifrado (+58412...)
+  phoneHash         String     @unique // Blind index (HMAC) para login y búsqueda interna
+  cedulaEncrypted   Bytes // Cédula cifrada
+  cedulaHash        String     @unique // Blind index — una cédula por usuario
+  pinHash           String // Argon2id del PIN de 6 dígitos
+  pinFailedAttempts Int        @default(0) // Se resetea con un PIN correcto
+  pinLockedUntil    DateTime? // Bloqueo temporal de 15 min tras 3 fallos
+  status            UserStatus @default(ACTIVE) // LOCKED tras 5 fallos → requiere OTP + PIN nuevo
+  role              UserRole   @default(USER)
+  kycLevel          Int        @default(0) // MVP: Nivel 0 (teléfono + cédula + alias)
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
+
+  accounts             Account[]
+  sentTransactions     Transaction[]     @relation("sender")
+  receivedTransactions Transaction[]     @relation("receiver")
+  fundingRequests      FundingRequest[]
+  fundingApprovals     FundingApproval[]
+  friendshipsA         Friendship[]      @relation("friendA")
+  friendshipsB         Friendship[]      @relation("friendB")
+  auditLogs            AuditLog[]
+}
+
+model Account {
+  id           String      @id @default(cuid())
+  userId       String? // null para cuentas de sistema
+  kind         AccountKind @default(USER)
+  currency     Currency    @default(BS)
+  balanceMinor BigInt      @default(0) // Saldo MATERIALIZADO. Ver reglas §5 y §6.B.
+  // CHECK (balance_minor >= 0) solo en cuentas USER (SQL manual).
+  // Lo modifica EXCLUSIVAMENTE ledger-service, en la misma
+  // transacción que inserta los LedgerEntry.
+  isActive     Boolean     @default(true)
+  createdAt    DateTime    @default(now())
+
+  user          User?         @relation(fields: [userId], references: [id])
+  debitEntries  LedgerEntry[] @relation("debitAccount")
+  creditEntries LedgerEntry[] @relation("creditAccount")
+
+  @@unique([userId, currency])
+  @@index([kind, currency])
+}
+
+model Transaction {
+  id               String            @id @default(cuid())
+  idempotencyKey   String            @unique // UUID generado por la PWA (header Idempotency-Key)
+  referenceCode    String            @unique // Comprobante visible al usuario, ej. VV-984321
+  type             TransactionType // P2P_TRANSFER | DEPOSIT | WITHDRAWAL_HOLD | WITHDRAWAL_SETTLE | WITHDRAWAL_RELEASE | REVERSAL
+  status           TransactionStatus @default(PENDING)
+  senderId         String?
+  receiverId       String?
+  currency         Currency          @default(BS)
+  amountMinor      BigInt // Monto en céntimos de Bs
+  note             String? // Texto + emoji visible en el muro (sin monto)
+  visibility       Visibility        @default(FRIENDS)
+  fundingRequestId String? // Si la origina una recarga o un retiro
+  reversesId       String?           @unique // Si es un REVERSAL, la transacción que revierte
+  metadata         Json? // Ej. tasa BCV de referencia mostrada
+  createdAt        DateTime          @default(now())
+  completedAt      DateTime?
+
+  sender         User?           @relation("sender", fields: [senderId], references: [id])
+  receiver       User?           @relation("receiver", fields: [receiverId], references: [id])
+  fundingRequest FundingRequest? @relation(fields: [fundingRequestId], references: [id])
+  entries        LedgerEntry[]
+
+  @@index([senderId, createdAt])
+  @@index([receiverId, createdAt])
+}
+
+model LedgerEntry {
+  id              String   @id @default(cuid())
+  transactionId   String
+  debitAccountId  String // Cuenta que PIERDE dinero
+  creditAccountId String // Cuenta que GANA dinero
+  currency        Currency
+  amountMinor     BigInt // Siempre positivo (CHECK > 0, SQL manual)
+  createdAt       DateTime @default(now())
+  // INMUTABLE: sin UPDATE ni DELETE (trigger o permisos de rol en la BD)
+
+  transaction   Transaction @relation(fields: [transactionId], references: [id])
+  debitAccount  Account     @relation("debitAccount", fields: [debitAccountId], references: [id])
+  creditAccount Account     @relation("creditAccount", fields: [creditAccountId], references: [id])
+
+  @@index([debitAccountId])
+  @@index([creditAccountId])
+  @@index([transactionId])
+}
+
+model BcvRate {
+  id            String   @id @default(cuid())
+  bsPerUsdMinor BigInt // Bs por 1 USD, en céntimos (ej. 52_40 = Bs 52,40)
+  effectiveAt   DateTime @unique // Fecha/hora en que el BCV publicó la tasa
+  createdAt     DateTime @default(now())
+  // Solo referencia: equivalencia USD en la UI y umbral de cuatro ojos. NO se usa para convertir saldos.
+}
+
+model FundingRequest {
+  id                   String           @id @default(cuid())
+  userId               String
+  type                 FundingType // DEPOSIT | WITHDRAWAL
+  method               FundingMethod // PAGO_MOVIL | BANK_TRANSFER
+  status               FundingStatus    @default(PENDING)
+  currency             Currency         @default(BS)
+  amountMinor          BigInt
+  amountUsdRefMinor    BigInt // Equivalente USD a tasa BCV al crear (decide la regla de cuatro ojos)
+  bcvRateId            String // Tasa usada para amountUsdRefMinor
+  requiredApprovals    Int // 1 si ≤ $50, 2 si > $50 (o 1 aprobación de ADMIN)
+  // ── Recargas ──
+  bankCode             String? // Banco emisor
+  transferDate         DateTime?        @db.Date // Fecha del Pago Móvil
+  referenceLast6       String? // Últimos 6 dígitos de la referencia
+  proofUrl             String? // Capture del comprobante
+  // ── Retiros ──
+  destinationEncrypted Bytes? // Cuenta bancaria / datos de Pago Móvil de destino (cifrado)
+  // ── Resolución ──
+  rejectionReason      RejectionReason?
+  resolvedAt           DateTime?
+  createdAt            DateTime         @default(now())
+
+  user         User              @relation(fields: [userId], references: [id])
+  approvals    FundingApproval[]
+  transactions Transaction[]
+
+  @@unique([bankCode, transferDate, referenceLast6]) // Anti-duplicados de recargas (PRD RN-14)
+  @@index([status, createdAt]) // Bandeja FIFO del backoffice
+  @@index([userId, status])
+}
+
+model FundingApproval {
+  id               String   @id @default(cuid())
+  fundingRequestId String
+  operatorId       String // User con rol OPERATOR o ADMIN
+  createdAt        DateTime @default(now())
+
+  fundingRequest FundingRequest @relation(fields: [fundingRequestId], references: [id])
+  operator       User           @relation(fields: [operatorId], references: [id])
+
+  @@unique([fundingRequestId, operatorId]) // Dos aprobaciones deben ser de operadores DISTINTOS
+}
+
+model Friendship {
+  id        String           @id @default(cuid())
+  userAId   String // Siempre userAId < userBId (par canónico)
+  userBId   String
+  status    FriendshipStatus @default(PENDING)
+  createdAt DateTime         @default(now())
+  // ⚠️ El flujo de solicitud/aceptación está pendiente de definición (PRD §9, D-03).
+
+  userA User @relation("friendA", fields: [userAId], references: [id])
+  userB User @relation("friendB", fields: [userBId], references: [id])
+
+  @@unique([userAId, userBId])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String? // ID del responsable
+  action     String // LOGIN, P2P_SEND, APPROVE_FUNDING, PIN_LOCKED, etc.
+  resource   String? // Tabla/entidad afectada
+  resourceId String?
+  before     Json? // Estado antes del cambio
+  after      Json? // Estado después del cambio
+  ip         String?
+  userAgent  String?
+  createdAt  DateTime @default(now())
+  // INMUTABLE: sin UPDATE ni DELETE
+
+  actor User? @relation(fields: [actorId], references: [id])
+
+  @@index([actorId])
+  @@index([action])
+  @@index([createdAt])
+}
+
+// ── Enums ──────────────────────────────
+
+enum UserRole {
+  USER
+  OPERATOR
+  ADMIN // "Administrador de alto rango": su aprobación sola basta para montos > $50
+}
+
+enum UserStatus {
+  ACTIVE
+  LOCKED // PIN revocado tras 5 fallos
+}
+
+enum AccountKind {
+  USER
+  SYSTEM_FUNDING // Contrapartida de recargas y retiros (dinero real en el banco de la empresa)
+  SYSTEM_WITHDRAWAL_HOLD // Retiros reservados "En proceso"
+}
+
+enum Currency {
+  BS // MVP: única moneda con saldo. USD/USDT → Fase 2.
+}
+
+enum TransactionType {
+  P2P_TRANSFER
+  DEPOSIT
+  WITHDRAWAL_HOLD // Usuario → SYSTEM_WITHDRAWAL_HOLD al solicitar
+  WITHDRAWAL_SETTLE // SYSTEM_WITHDRAWAL_HOLD → SYSTEM_FUNDING al aprobar
+  WITHDRAWAL_RELEASE // SYSTEM_WITHDRAWAL_HOLD → Usuario al rechazar
+  REVERSAL
+}
+
+enum TransactionStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  REVERSED
+}
+
+enum Visibility {
+  FRIENDS // Por defecto
+  PRIVATE
+}
+
+enum FundingType {
+  DEPOSIT
+  WITHDRAWAL
+}
+
+enum FundingMethod {
+  PAGO_MOVIL
+  BANK_TRANSFER
+}
+
+enum FundingStatus {
+  PENDING // "En proceso"
+  APPROVED
+  REJECTED
+}
+
+enum RejectionReason {
+  REFERENCE_NOT_FOUND
+  AMOUNT_MISMATCH
+  INVALID_PROOF
+  DESTINATION_INVALID
+  OTHER
+}
+
+enum FriendshipStatus {
+  PENDING
+  ACCEPTED
+}

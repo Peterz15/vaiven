@@ -12,11 +12,9 @@ import {
   ArrowDownToLine,
   ArrowLeftRight,
   ArrowRight,
-  ArrowUpDown,
   ArrowUpFromLine,
   BadgeCheck,
   BatteryFull,
-  Calculator,
   Check,
   ChevronDown,
   ChevronLeft,
@@ -37,38 +35,36 @@ import {
   Smartphone,
   User,
   Users,
-  Wallet,
   Wifi,
   X,
   type LucideIcon,
 } from 'lucide-react'
 
 /* ═══════════════════════════════════════════════════════════════════
- * Vaivén — PhoneSimulator (Monochrome Edition · ADR #7 / ADR #8)
+ * Vaivén — PhoneSimulator (Obsidian Edition · ADR #15–#17)
  *
- * Interactive investor demo. All money is handled as integer minor
- * units (cents). Balances are NEVER stored: they are derived from an
- * append-only mini-ledger. Every money-moving action carries an
- * idempotencyKey, and the social wall type has no amount/currency.
- * Internal currency conversion is NOT offered: the Dual Wallet view
- * provides a bimodal BCV Reference Calculator + Split Bill tool.
+ * Interactive investor demo. MVP scope: a single Bolívares (Bs) wallet.
+ * All money is handled as integer minor units (céntimos). Balances are
+ * NEVER stored: they are derived from an append-only mini-ledger. Every
+ * money-moving action carries an idempotencyKey, and the social wall
+ * type has no amount/currency. The Wallet view hosts the Split Bill tool.
  * ═══════════════════════════════════════════════════════════════════ */
 
 /* ─────────────────────────── Types ─────────────────────────── */
-type CurrencyCode = 'USD' | 'BS'
+/** MVP: Bolívares only (PRD RN-01). */
+type CurrencyCode = 'BS'
 type Screen = 'home' | 'send' | 'receipt' | 'wallet'
-type BimodalTab = 'calculadora' | 'split'
 type NavDirection = 'forward' | 'back'
 type TransferMode = 'send' | 'request'
 type ActivityTab = 'mine' | 'social'
 type Sheet = 'none' | 'topup' | 'qr' | 'withdraw' | 'profile'
 type NavTab = 'transfers' | 'wallet' | 'social' | 'profile'
-type QuickActionId = 'topup' | 'calculator' | 'qr' | 'withdraw'
+type QuickActionId = 'topup' | 'split' | 'qr' | 'withdraw'
 type ActivityKind = 'p2p_out' | 'p2p_in' | 'request' | 'topup' | 'withdrawal'
-type ActivityStatus = 'COMPLETED' | 'PENDING' | 'SUPERVISOR'
+type ActivityStatus = 'COMPLETED' | 'PENDING' | 'FOUR_EYES'
 type DayGroup = 'today' | 'yesterday'
 type WallVisibility = 'FRIENDS' | 'PRIVATE'
-type FundingMethod = 'PAGO_MOVIL' | 'USDT'
+type FundingMethod = 'PAGO_MOVIL'
 type ToastTone = 'error' | 'info'
 type DigitKey = '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9'
 type KeypadKey = DigitKey | '.' | 'del'
@@ -110,7 +106,7 @@ interface ActivityItem {
   counterparty?: string
   concept?: Concept
   secondary?: string
-  /** Bank / blockchain reference for top-ups (duplicates are rejected). */
+  /** Bank reference for top-ups (duplicates are rejected). */
   externalRef?: string
   wallVisible?: boolean
 }
@@ -161,7 +157,6 @@ interface PendingAction {
 interface SendDraft {
   mode: TransferMode
   recipient: string | null
-  currency: CurrencyCode
   amountInput: string
   conceptId: ConceptId | null
   visibility: WallVisibility
@@ -179,10 +174,13 @@ const DEMO_PIN = '123456'
 const PROCESSING_MS = 600
 const HIGHLIGHT_MS = 4000
 const MAX_INTEGER_DIGITS = 9
-/** Bs. cents per 1 USD → 1 USD = Bs. 236,45 (demo value, not live BCV data). */
-const BCV_RATE_BS_MINOR_PER_USD = 236_45
-const EXPRESS_FEE_BPS = 100
-const SUPERVISOR_THRESHOLD_MINOR: Balances = { USD: 100_00, BS: 25_000_00 }
+const CURRENCY: CurrencyCode = 'BS'
+/**
+ * Four-eyes threshold (PRD RN-17): above it, two distinct operators must approve.
+ * The PRD sets it at the BCV equivalent of 50 USD; with the demo's illustrative
+ * BCV rate (Bs. 236,45) that is Bs. 11.822,50. Only Bs is shown in the UI.
+ */
+const FOUR_EYES_THRESHOLD_MINOR = 11_822_50
 const QR_PAYER = 'erika'
 
 const USER: Contact = { username: 'daniela', name: 'Daniela Rivas' }
@@ -216,63 +214,28 @@ const DIGIT_KEYS: readonly DigitKey[] = ['0', '1', '2', '3', '4', '5', '6', '7',
 const AMOUNT_KEYPAD: readonly KeypadKey[] = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'del']
 const PIN_KEYPAD: readonly (DigitKey | 'del' | 'blank')[] = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'blank', '0', 'del']
 
-const TOPUP_PRESETS: Record<CurrencyCode, readonly number[]> = {
-  USD: [10_00, 25_00, 100_00],
-  BS: [1_000_00, 3_500_00, 10_000_00],
-}
-const WITHDRAW_PRESETS: Record<CurrencyCode, readonly number[]> = {
-  USD: [10_00, 25_00, 50_00, 150_00],
-  BS: [1_000_00, 5_000_00, 10_000_00, 30_000_00],
-}
-const QR_PRESETS: Record<CurrencyCode, readonly number[]> = {
-  USD: [5_00, 10_00, 20_00],
-  BS: [500_00, 1_000_00, 2_500_00],
-}
-const CALCULATOR_PRESETS: Record<CurrencyCode, readonly number[]> = {
-  USD: [10_00, 20_00, 50_00],
-  BS: [100_00, 500_00, 1_000_00],
-}
+const TOPUP_PRESETS: readonly number[] = [1_000_00, 3_500_00, 10_000_00]
+const WITHDRAW_PRESETS: readonly number[] = [1_000_00, 5_000_00, 10_000_00, 30_000_00]
+const QR_PRESETS: readonly number[] = [500_00, 1_000_00, 2_500_00]
 const SPLIT_PRESETS: readonly number[] = [2, 3, 4]
 
 /* ────────────────────── Money helpers (integers only) ────────────────────── */
-function otherCurrency(currency: CurrencyCode): CurrencyCode {
-  return currency === 'USD' ? 'BS' : 'USD'
+function groupWhole(whole: number): string {
+  return whole.toLocaleString('es-VE')
 }
 
-function currencySymbol(currency: CurrencyCode): string {
-  return currency === 'USD' ? '$' : 'Bs.'
-}
-
-function groupWhole(whole: number, currency: CurrencyCode): string {
-  return whole.toLocaleString(currency === 'USD' ? 'en-US' : 'es-VE')
-}
-
-function formatNumber(minor: number, currency: CurrencyCode, compact = false): string {
+function formatNumber(minor: number, compact = false): string {
   const abs = Math.abs(minor)
   const whole = Math.floor(abs / 100)
   const cents = abs % 100
-  const grouped = groupWhole(whole, currency)
+  const grouped = groupWhole(whole)
   if (compact && cents === 0) return grouped
-  return `${grouped}${currency === 'USD' ? '.' : ','}${String(cents).padStart(2, '0')}`
+  return `${grouped},${String(cents).padStart(2, '0')}`
 }
 
-function formatMoney(minor: number, currency: CurrencyCode, compact = false): string {
-  const number = formatNumber(minor, currency, compact)
-  return currency === 'USD' ? `$${number}` : `Bs. ${number}`
-}
-
-const BCV_RATE_LABEL = formatNumber(BCV_RATE_BS_MINOR_PER_USD, 'BS')
-
-/** Purely informational reference calculation at the simulated BCV rate. */
-function convertReferenceMinor(amountMinor: number, from: CurrencyCode): number {
-  return from === 'USD'
-    ? Math.floor((amountMinor * BCV_RATE_BS_MINOR_PER_USD) / 100)
-    : Math.floor((amountMinor * 100) / BCV_RATE_BS_MINOR_PER_USD)
-}
-
-function expressFee(amountMinor: number): number {
-  // Integer ceil of amount × bps / 10 000.
-  return Math.floor((amountMinor * EXPRESS_FEE_BPS + 9_999) / 10_000)
+/** Bolívares only: "Bs. 1.450,00". */
+function formatMoney(minor: number, compact = false): string {
+  return `Bs. ${formatNumber(minor, compact)}`
 }
 
 /** Converts a keypad string such as "50.5" into minor units (5050) without floats. */
@@ -317,17 +280,17 @@ function sanitizeAmountText(raw: string): string {
   return result
 }
 
-function formatAmountInput(input: string, currency: CurrencyCode): string {
+function formatAmountInput(input: string): string {
   const [whole = '', frac] = input.split('.')
-  const grouped = groupWhole(Number(whole || '0'), currency)
-  const decimals = frac !== undefined ? `${currency === 'USD' ? '.' : ','}${frac}` : ''
-  return currency === 'USD' ? `$${grouped}${decimals}` : `Bs. ${grouped}${decimals}`
+  const grouped = groupWhole(Number(whole || '0'))
+  const decimals = frac !== undefined ? `,${frac}` : ''
+  return `Bs. ${grouped}${decimals}`
 }
 
 function deriveBalances(ledger: readonly LedgerEntry[]): Balances {
   return ledger.reduce<Balances>(
     (acc, entry) => ({ ...acc, [entry.currency]: acc[entry.currency] + entry.deltaMinor }),
-    { USD: 0, BS: 0 },
+    { BS: 0 },
   )
 }
 
@@ -377,13 +340,11 @@ function conceptText(concept: Concept): string {
 function createDraft(
   mode: TransferMode,
   recipient: string | null,
-  currency: CurrencyCode,
   amountInput = '',
 ): SendDraft {
   return {
     mode,
     recipient,
-    currency,
     amountInput,
     conceptId: null,
     visibility: 'FRIENDS',
@@ -406,7 +367,7 @@ function applyTransaction(state: BankState, tx: Transaction): ApplyResult {
   }
   const projected = deriveBalances(state.ledger)
   for (const entry of tx.entries) projected[entry.currency] += entry.deltaMinor
-  if (projected.USD < 0 || projected.BS < 0) {
+  if (projected.BS < 0) {
     return { ok: false, reason: 'Saldo insuficiente: la cuenta quedaría en negativo.' }
   }
   const entries: LedgerEntry[] = tx.entries.map((entry, index) => ({
@@ -424,7 +385,7 @@ function applyTransaction(state: BankState, tx: Transaction): ApplyResult {
   }
 }
 
-/** Operator / Supervisor / payer approval. Idempotent: a settled item is a no-op. */
+/** Operator (four-eyes) / payer approval. Idempotent: a settled item is a no-op. */
 function settleActivity(state: BankState, id: string): BankState {
   const item = state.activity.find((entry) => entry.id === id)
   if (!item || item.status === 'COMPLETED') return state
@@ -437,7 +398,7 @@ function settleActivity(state: BankState, id: string): BankState {
   const concept = item.concept ?? DEFAULT_CONCEPT
   const detail =
     item.kind === 'topup'
-      ? 'Aprobada por Operador'
+      ? 'Aprobada por operador'
       : item.kind === 'request'
         ? `Recibido · ${concept.label}`
         : 'Retiro procesado'
@@ -472,13 +433,13 @@ function createInitialBank(): BankState {
     {
       id: 'seed-1', idempotencyKey: 'seed-1', kind: 'p2p_out', title: '@carlos',
       detail: 'Enviado · Parrilla', concept: { emoji: '🥩', label: 'Parrilla' }, time: '9:15',
-      day: 'today', currency: 'USD', amountMinor: 25_00, sign: -1, status: 'COMPLETED',
+      day: 'today', currency: 'BS', amountMinor: 6_000_00, sign: -1, status: 'COMPLETED',
       reference: 'VV-310578', counterparty: 'carlos',
     },
     {
       id: 'seed-2', idempotencyKey: 'seed-2', kind: 'p2p_in', title: '@mariana',
-      detail: 'Recibido · Pago Móvil', time: '8:02', day: 'today', currency: 'USD',
-      amountMinor: 120_00, sign: 1, status: 'COMPLETED', reference: 'VV-552910', counterparty: 'mariana',
+      detail: 'Recibido · Alquiler', time: '8:02', day: 'today', currency: 'BS',
+      amountMinor: 28_000_00, sign: 1, status: 'COMPLETED', reference: 'VV-552910', counterparty: 'mariana',
     },
     {
       id: 'seed-3', idempotencyKey: 'seed-3', kind: 'topup', title: 'Recarga Pago Móvil',
@@ -487,8 +448,8 @@ function createInitialBank(): BankState {
     },
     {
       id: 'seed-4', idempotencyKey: 'seed-4', kind: 'p2p_in', title: '@erika',
-      detail: 'Recibido · Arepas', time: '19:30', day: 'yesterday', currency: 'USD',
-      amountMinor: 8_50, sign: 1, status: 'COMPLETED', reference: 'VV-904417', counterparty: 'erika',
+      detail: 'Recibido · Arepas', time: '19:30', day: 'yesterday', currency: 'BS',
+      amountMinor: 2_000_00, sign: 1, status: 'COMPLETED', reference: 'VV-904417', counterparty: 'erika',
     },
     {
       id: 'seed-5', idempotencyKey: 'seed-5', kind: 'p2p_in', title: '@aldemar',
@@ -497,20 +458,19 @@ function createInitialBank(): BankState {
     },
     {
       id: 'seed-6', idempotencyKey: 'seed-6', kind: 'p2p_out', title: '@cesar',
-      detail: 'Enviado · Torneo', time: '11:05', day: 'yesterday', currency: 'USD',
-      amountMinor: 10_00, sign: -1, status: 'COMPLETED', reference: 'VV-287346', counterparty: 'cesar',
+      detail: 'Enviado · Torneo', time: '11:05', day: 'yesterday', currency: 'BS',
+      amountMinor: 2_400_00, sign: -1, status: 'COMPLETED', reference: 'VV-287346', counterparty: 'cesar',
     },
   ]
 
-  // Opening balances + completed seed movements → USD 245.50 / Bs. 18.430,00
+  // Opening balance + completed seed movements → Bs. 42.500,00
   const ledger: LedgerEntry[] = [
-    { id: 'le-open-usd', txId: 'opening', currency: 'USD', deltaMinor: 152_00 },
-    { id: 'le-open-bs', txId: 'opening', currency: 'BS', deltaMinor: 13_701_00 },
-    { id: 'le-6', txId: 'seed-6', currency: 'USD', deltaMinor: -10_00 },
+    { id: 'le-open-bs', txId: 'opening', currency: 'BS', deltaMinor: 16_171_00 },
+    { id: 'le-6', txId: 'seed-6', currency: 'BS', deltaMinor: -2_400_00 },
     { id: 'le-5', txId: 'seed-5', currency: 'BS', deltaMinor: 4_729_00 },
-    { id: 'le-4', txId: 'seed-4', currency: 'USD', deltaMinor: 8_50 },
-    { id: 'le-2', txId: 'seed-2', currency: 'USD', deltaMinor: 120_00 },
-    { id: 'le-1', txId: 'seed-1', currency: 'USD', deltaMinor: -25_00 },
+    { id: 'le-4', txId: 'seed-4', currency: 'BS', deltaMinor: 2_000_00 },
+    { id: 'le-2', txId: 'seed-2', currency: 'BS', deltaMinor: 28_000_00 },
+    { id: 'le-1', txId: 'seed-1', currency: 'BS', deltaMinor: -6_000_00 },
   ]
 
   const wall: WallPost[] = [
@@ -589,12 +549,11 @@ export default function PhoneSimulator() {
 
   const [screen, setScreen] = useState<Screen>('home')
   const [direction, setDirection] = useState<NavDirection>('forward')
-  const [currency, setCurrency] = useState<CurrencyCode>('USD')
   const [mode, setMode] = useState<TransferMode>('send')
   const [activityTab, setActivityTab] = useState<ActivityTab>('mine')
   const [sheet, setSheet] = useState<Sheet>('none')
   const [hideBalance, setHideBalance] = useState(false)
-  const [draft, setDraft] = useState<SendDraft>(() => createDraft('send', null, 'USD'))
+  const [draft, setDraft] = useState<SendDraft>(() => createDraft('send', null))
   const [pickerOnOpen, setPickerOnOpen] = useState(false)
   const [sliderResetKey, setSliderResetKey] = useState(0)
   const [pinRequest, setPinRequest] = useState<PendingAction | null>(null)
@@ -651,17 +610,10 @@ export default function PhoneSimulator() {
   }
 
   /* ── Send / Request ── */
-  const openSend = (
-    recipient: string | null,
-    nextMode: TransferMode,
-    prefillMinor?: number,
-    prefillCurrency?: CurrencyCode,
-  ) => {
-    const targetCurrency = prefillCurrency ?? currency
+  const openSend = (recipient: string | null, nextMode: TransferMode, prefillMinor?: number) => {
     const amountInput = prefillMinor && prefillMinor > 0 ? minorToInput(prefillMinor) : ''
-    setCurrency(targetCurrency)
     setMode(nextMode)
-    setDraft(createDraft(nextMode, recipient, targetCurrency, amountInput))
+    setDraft(createDraft(nextMode, recipient, amountInput))
     setPickerOnOpen(recipient === null)
     setSliderResetKey((key) => key + 1)
     setSheet('none')
@@ -673,11 +625,11 @@ export default function PhoneSimulator() {
     if (!contact) return 'Elige un destinatario.'
     const amountMinor = parseAmountInput(draft.amountInput)
     if (amountMinor <= 0) return 'Ingresa un monto válido.'
-    if (draft.mode === 'send' && amountMinor > balances[draft.currency]) return 'Saldo insuficiente.'
+    if (draft.mode === 'send' && amountMinor > balances.BS) return 'Saldo insuficiente.'
 
     const concept = conceptOf(draft.conceptId)
     const reference = generateReference(bank)
-    const amountLabel = formatMoney(amountMinor, draft.currency)
+    const amountLabel = formatMoney(amountMinor)
     const wallVisible = draft.visibility === 'FRIENDS'
     const handle = `@${contact.username}`
     const base = {
@@ -686,7 +638,7 @@ export default function PhoneSimulator() {
       title: handle,
       time: 'Ahora',
       day: 'today' as const,
-      currency: draft.currency,
+      currency: CURRENCY,
       amountMinor,
       reference,
       counterparty: contact.username,
@@ -707,7 +659,7 @@ export default function PhoneSimulator() {
           rows: [
             { label: 'De', value: `${contact.name} (${handle})` },
             { label: 'Concepto', value: conceptText(concept) },
-            { label: 'Comisión P2P', value: `${formatMoney(0, draft.currency)} (Gratis)` },
+            { label: 'Comisión P2P', value: `${formatMoney(0)} (Gratis)` },
             { label: 'Estado', value: 'Esperando pago' },
             { label: 'Referencia', value: reference },
           ],
@@ -719,7 +671,7 @@ export default function PhoneSimulator() {
     return {
       tx: {
         activity: { ...base, kind: 'p2p_out', detail: `Enviado · ${concept.label}`, sign: -1, status: 'COMPLETED' },
-        entries: [{ currency: draft.currency, deltaMinor: -amountMinor }],
+        entries: [{ currency: CURRENCY, deltaMinor: -amountMinor }],
         post: wallVisible
           ? {
               id: `post-${draft.idempotencyKey}`,
@@ -739,7 +691,7 @@ export default function PhoneSimulator() {
         rows: [
           { label: 'Para', value: `${contact.name} (${handle})` },
           { label: 'Concepto', value: conceptText(concept) },
-          { label: 'Comisión P2P', value: `${formatMoney(0, draft.currency)} (Gratis)` },
+          { label: 'Comisión P2P', value: `${formatMoney(0)} (Gratis)` },
           { label: 'Acreditación', value: 'Al instante' },
           { label: 'Muro social', value: wallVisible ? 'Amigos · sin monto' : 'Privado' },
           { label: 'Referencia', value: reference },
@@ -770,21 +722,8 @@ export default function PhoneSimulator() {
     if (highlightId) flashHighlight(highlightId)
   }
 
-  /* ── Bimodal Tool: Reference Calculator & Split Bill ── */
-  const handleUseCalculatedAmount = (amountMinor: number, targetCurrency: CurrencyCode) => {
-    if (amountMinor <= 0) {
-      showToast('Ingresa un monto para continuar.', 'error')
-      return
-    }
-    openSend(null, 'send', amountMinor, targetCurrency)
-    showToast(`Monto cargado: ${formatMoney(amountMinor, targetCurrency)}`, 'info')
-  }
-
-  const handleSplitRequest = (
-    targetCurrency: CurrencyCode,
-    totalMinor: number,
-    splitCount: number,
-  ): string | null => {
+  /* ── Split Bill ── */
+  const handleSplitRequest = (totalMinor: number, splitCount: number): string | null => {
     if (totalMinor <= 0) return 'Ingresa un monto total para dividir.'
     if (splitCount < 1) return 'Selecciona entre cuántas personas dividir.'
     const perPersonMinor = Math.floor(totalMinor / splitCount)
@@ -806,14 +745,14 @@ export default function PhoneSimulator() {
           detail: `Solicitud · ${concept.label}`,
           time: 'Ahora',
           day: 'today',
-          currency: targetCurrency,
+          currency: CURRENCY,
           amountMinor: perPersonMinor,
           sign: 1,
           status: 'PENDING',
           reference,
           counterparty: friend.username,
           concept,
-          secondary: `Total ${formatMoney(totalMinor, targetCurrency)}`,
+          secondary: `Total ${formatMoney(totalMinor)}`,
           wallVisible: true,
         },
         entries: [],
@@ -832,36 +771,36 @@ export default function PhoneSimulator() {
     return null
   }
 
-  /* ── Top-up (Pago Móvil / USDT) ── */
+  /* ── Top-up (Pago Móvil) ── */
   const handleTopUp = (method: FundingMethod, amountMinor: number, bankReference: string): string | null => {
     if (!/^\d{6,12}$/.test(bankReference)) return 'La referencia debe tener entre 6 y 12 dígitos.'
     if (bank.activity.some((item) => item.externalRef === bankReference)) {
       return 'Referencia duplicada: ya fue registrada y se rechazó automáticamente.'
     }
     if (amountMinor <= 0) return 'Elige un monto.'
-    const target: CurrencyCode = method === 'PAGO_MOVIL' ? 'BS' : 'USD'
     const key = newIdempotencyKey()
     const reference = generateReference(bank)
-    const methodLabel = method === 'PAGO_MOVIL' ? 'Pago Móvil' : 'USDT (TRC-20)'
+    const needsFourEyes = amountMinor > FOUR_EYES_THRESHOLD_MINOR
     requestAction(
       {
         tx: {
           activity: {
             id: key, idempotencyKey: key, kind: 'topup',
-            title: method === 'PAGO_MOVIL' ? 'Recarga Pago Móvil' : 'Recarga USDT',
-            detail: `Ref. ${bankReference}`, time: 'Ahora', day: 'today', currency: target,
-            amountMinor, sign: 1, status: 'PENDING', reference, externalRef: bankReference,
+            title: 'Recarga Pago Móvil',
+            detail: `Ref. ${bankReference}`, time: 'Ahora', day: 'today', currency: CURRENCY,
+            amountMinor, sign: 1, status: needsFourEyes ? 'FOUR_EYES' : 'PENDING', reference,
+            externalRef: bankReference,
           },
           entries: [], // Credited only after Operator approval.
         },
         receipt: {
           variant: 'pending',
-          amountLabel: formatMoney(amountMinor, target),
+          amountLabel: formatMoney(amountMinor),
           title: 'Recarga en revisión',
           rows: [
-            { label: 'Método', value: methodLabel },
+            { label: 'Método', value: method === 'PAGO_MOVIL' ? 'Pago Móvil' : method },
             { label: 'Ref. bancaria', value: bankReference },
-            { label: 'Estado', value: 'En revisión por Operador' },
+            { label: 'Aprobación', value: needsFourEyes ? '2 operadores (4 ojos)' : '1 operador' },
             { label: 'Acreditación', value: 'Al aprobarse' },
             { label: 'Referencia', value: reference },
           ],
@@ -873,43 +812,42 @@ export default function PhoneSimulator() {
     return null
   }
 
-  /* ── Withdrawal (Standard / Express, four-eyes rule) ── */
-  const handleWithdraw = (target: CurrencyCode, amountMinor: number, express: boolean): string | null => {
+  /* ── Withdrawal (free, four-eyes rule) ── */
+  const handleWithdraw = (amountMinor: number): string | null => {
     if (amountMinor <= 0) return 'Elige un monto.'
-    const fee = express ? expressFee(amountMinor) : 0
-    const total = amountMinor + fee
-    if (total > balances[target]) return 'Saldo insuficiente para este retiro.'
-    const needsSupervisor = amountMinor > SUPERVISOR_THRESHOLD_MINOR[target]
+    const total = amountMinor
+    if (total > balances.BS) return 'Saldo insuficiente para este retiro.'
+    const needsFourEyes = amountMinor > FOUR_EYES_THRESHOLD_MINOR
     const key = newIdempotencyKey()
     const reference = generateReference(bank)
-    const destination = target === 'BS' ? 'Pago Móvil · 0414-•••-0101' : 'USDT · TVa1…9xQ'
+    const destination = 'Pago Móvil · 0414-•••-0101'
     requestAction(
       {
         tx: {
           activity: {
             id: key, idempotencyKey: key, kind: 'withdrawal',
-            title: `Retiro · ${target === 'BS' ? 'Pago Móvil' : 'USDT'}`,
-            detail: needsSupervisor ? 'Requiere Supervisor' : express ? 'Exprés · En revisión' : 'Estándar · En revisión',
-            time: 'Ahora', day: 'today', currency: target, amountMinor: total, sign: -1,
-            status: needsSupervisor ? 'SUPERVISOR' : 'PENDING', reference,
+            title: 'Retiro · Pago Móvil',
+            detail: needsFourEyes ? 'Requiere 2 operadores' : 'En revisión',
+            time: 'Ahora', day: 'today', currency: CURRENCY, amountMinor: total, sign: -1,
+            status: needsFourEyes ? 'FOUR_EYES' : 'PENDING', reference,
           },
           // Funds are reserved immediately (debited to pending withdrawals).
-          entries: [{ currency: target, deltaMinor: -total }],
+          entries: [{ currency: CURRENCY, deltaMinor: -total }],
         },
         receipt: {
           variant: 'pending',
-          amountLabel: formatMoney(amountMinor, target),
-          title: needsSupervisor ? 'Retiro pendiente de Supervisor' : 'Retiro en revisión',
+          amountLabel: formatMoney(amountMinor),
+          title: needsFourEyes ? 'Retiro pendiente de doble aprobación' : 'Retiro en revisión',
           rows: [
             { label: 'Destino', value: destination },
-            { label: 'Velocidad', value: express ? 'Exprés (~30 min)' : 'Estándar (24 h)' },
-            { label: 'Comisión', value: fee === 0 ? 'Gratis' : formatMoney(fee, target) },
-            { label: 'Total reservado', value: formatMoney(total, target) },
-            { label: 'Aprobación', value: needsSupervisor ? 'Supervisor (4 ojos)' : 'Operador' },
+            { label: 'Tiempo estimado', value: 'Menos de 10 min' },
+            { label: 'Comisión', value: 'Gratis' },
+            { label: 'Total reservado', value: formatMoney(total) },
+            { label: 'Aprobación', value: needsFourEyes ? '2 operadores (4 ojos)' : '1 operador' },
             { label: 'Referencia', value: reference },
           ],
         },
-        summary: `Retirarás ${formatMoney(amountMinor, target)}`,
+        summary: `Retirarás ${formatMoney(amountMinor)}`,
       },
       true,
     )
@@ -917,7 +855,7 @@ export default function PhoneSimulator() {
   }
 
   /* ── QR charge ── */
-  const handleQrPayment = (target: CurrencyCode, amountMinor: number) => {
+  const handleQrPayment = (amountMinor: number) => {
     const payer = findContact(QR_PAYER)
     if (!payer || amountMinor <= 0) {
       showToast('No se pudo simular el cobro.', 'error')
@@ -931,10 +869,10 @@ export default function PhoneSimulator() {
         tx: {
           activity: {
             id: key, idempotencyKey: key, kind: 'p2p_in', title: `@${payer.username}`,
-            detail: 'Recibido · Cobro QR', time: 'Ahora', day: 'today', currency: target,
+            detail: 'Recibido · Cobro QR', time: 'Ahora', day: 'today', currency: CURRENCY,
             amountMinor, sign: 1, status: 'COMPLETED', reference, counterparty: payer.username, concept,
           },
-          entries: [{ currency: target, deltaMinor: amountMinor }],
+          entries: [{ currency: CURRENCY, deltaMinor: amountMinor }],
           post: {
             id: `post-${key}`, from: payer.username, to: USER.username,
             concept: conceptText(concept), time: 'Ahora', likes: 0, liked: false,
@@ -942,12 +880,12 @@ export default function PhoneSimulator() {
         },
         receipt: {
           variant: 'success',
-          amountLabel: formatMoney(amountMinor, target),
+          amountLabel: formatMoney(amountMinor),
           title: `Recibiste de @${payer.username}`,
           rows: [
             { label: 'De', value: `${payer.name} (@${payer.username})` },
             { label: 'Método', value: 'Cobro QR' },
-            { label: 'Comisión P2P', value: `${formatMoney(0, target)} (Gratis)` },
+            { label: 'Comisión P2P', value: `${formatMoney(0)} (Gratis)` },
             { label: 'Acreditación', value: 'Al instante' },
             { label: 'Referencia', value: reference },
           ],
@@ -958,7 +896,7 @@ export default function PhoneSimulator() {
     )
   }
 
-  /* ── Pending items: Operator / Supervisor / payer simulation ── */
+  /* ── Pending items: Operator (four-eyes) / payer simulation ── */
   const handleSettle = (id: string) => {
     const item = bank.activity.find((entry) => entry.id === id)
     if (!item) return
@@ -969,9 +907,9 @@ export default function PhoneSimulator() {
         ? 'Recarga aprobada · saldo acreditado'
         : item.kind === 'request'
           ? `${item.title} pagó tu solicitud`
-          : item.status === 'SUPERVISOR'
-            ? 'Supervisor aprobó el retiro (4 ojos)'
-            : 'Retiro aprobado por Operador'
+          : item.status === 'FOUR_EYES'
+            ? 'Retiro aprobado por 2 operadores (4 ojos)'
+            : 'Retiro aprobado por operador'
     showToast(message, 'info')
   }
 
@@ -987,7 +925,7 @@ export default function PhoneSimulator() {
   }
 
   const handleQuickAction = (action: QuickActionId) => {
-    if (action === 'calculator') go('wallet', 'forward')
+    if (action === 'split') go('wallet', 'forward')
     else setSheet(action)
   }
 
@@ -1010,7 +948,6 @@ export default function PhoneSimulator() {
     const fresh = createInitialBank()
     bankRef.current = fresh
     setBank(fresh)
-    setCurrency('USD')
     setMode('send')
     setActivityTab('mine')
     setSheet('none')
@@ -1038,7 +975,7 @@ export default function PhoneSimulator() {
       <div aria-hidden="true" className="absolute -right-[3px] top-[190px] h-20 w-[3px] rounded-r bg-zinc-700" />
 
       {/* Phone frame */}
-      <div className="relative h-[740px] w-[360px] select-none overflow-hidden rounded-[48px] border-[8px] border-zinc-800 bg-[#09090B] text-white shadow-2xl shadow-black/60">
+      <div className="relative h-[740px] w-[360px] select-none overflow-hidden rounded-[48px] border-[8px] border-zinc-800 bg-obsidian-900 text-cloud-100 shadow-2xl shadow-black/60">
         {/* Dynamic Island */}
         <div
           aria-hidden="true"
@@ -1055,8 +992,6 @@ export default function PhoneSimulator() {
           {screen === 'home' && (
             <HomeScreen
               balances={balances}
-              currency={currency}
-              onCurrencyChange={setCurrency}
               hideBalance={hideBalance}
               onToggleHide={() => setHideBalance((hidden) => !hidden)}
               mode={mode}
@@ -1085,14 +1020,7 @@ export default function PhoneSimulator() {
           )}
           {screen === 'receipt' && receipt && <ReceiptScreen receipt={receipt} onDone={handleReceiptDone} />}
           {screen === 'wallet' && (
-            <WalletScreen
-              balances={balances}
-              activeCurrency={currency}
-              onCurrencyChange={setCurrency}
-              hideBalance={hideBalance}
-              onUseAmount={handleUseCalculatedAmount}
-              onSplitRequest={handleSplitRequest}
-            />
+            <WalletScreen balances={balances} hideBalance={hideBalance} onSplitRequest={handleSplitRequest} />
           )}
         </div>
 
@@ -1106,12 +1034,12 @@ export default function PhoneSimulator() {
         )}
         {sheet === 'withdraw' && (
           <BottomSheet title="Retirar" onClose={() => setSheet('none')}>
-            <WithdrawSheet balances={balances} initialCurrency={currency} onSubmit={handleWithdraw} />
+            <WithdrawSheet balances={balances} onSubmit={handleWithdraw} />
           </BottomSheet>
         )}
         {sheet === 'qr' && (
           <BottomSheet title="Cobrar con QR" onClose={() => setSheet('none')}>
-            <QrSheet currency={currency} onSimulate={handleQrPayment} />
+            <QrSheet onSimulate={handleQrPayment} />
           </BottomSheet>
         )}
         {sheet === 'profile' && (
@@ -1130,7 +1058,7 @@ export default function PhoneSimulator() {
             key={toast.id}
             role="status"
             className={`animate-vv-pop absolute left-1/2 top-12 z-[60] max-w-[300px] -translate-x-1/2 rounded-full px-4 py-2 text-center text-[12px] font-semibold shadow-xl ${
-              toast.tone === 'error' ? 'bg-red-500 text-white' : 'bg-white text-black'
+              toast.tone === 'error' ? 'bg-red-500 text-cloud-100' : 'bg-cloud-100 text-obsidian-900'
             }`}
           >
             {toast.message}
@@ -1153,7 +1081,7 @@ export default function PhoneSimulator() {
 /* ═══════════════════════════ Shared UI ═══════════════════════════ */
 function StatusBar() {
   return (
-    <div className="flex h-11 shrink-0 items-center justify-between pl-7 pr-6 pt-1 text-[13px] font-semibold text-white">
+    <div className="flex h-11 shrink-0 items-center justify-between pl-7 pr-6 pt-1 text-[13px] font-semibold text-cloud-100">
       <span>10:42</span>
       <div className="flex items-center gap-1.5" aria-hidden="true">
         <Signal className="h-3.5 w-3.5" strokeWidth={2.5} />
@@ -1176,7 +1104,7 @@ function Avatar({
   const contact = findContact(username)
   const sizeClass = size === 'sm' ? 'h-8 w-8 text-[11px]' : size === 'md' ? 'h-10 w-10 text-xs' : 'h-14 w-14 text-sm'
   const toneClass =
-    tone === 'dark' ? 'border border-zinc-700 bg-[#18181B] text-white' : 'bg-zinc-100 text-zinc-900'
+    tone === 'dark' ? 'border border-zinc-700 bg-obsidian-800 text-cloud-100' : 'bg-white text-zinc-900'
   return (
     <span
       aria-hidden="true"
@@ -1187,58 +1115,17 @@ function Avatar({
   )
 }
 
-function CurrencyToggle({
-  value,
-  onChange,
-  labels,
-  theme = 'dark',
-}: {
-  value: CurrencyCode
-  onChange: (currency: CurrencyCode) => void
-  labels: Record<CurrencyCode, string>
-  theme?: 'dark' | 'light'
-}) {
-  const options: readonly CurrencyCode[] = ['USD', 'BS']
-  return (
-    <div
-      role="radiogroup"
-      aria-label="Moneda"
-      className={`flex rounded-full p-1 ${theme === 'dark' ? 'border border-zinc-800 bg-[#18181B]' : 'bg-zinc-100'}`}
-    >
-      {options.map((option) => {
-        const active = value === option
-        const activeClass = theme === 'dark' ? 'bg-white text-black' : 'bg-[#09090B] text-white'
-        const idleClass = theme === 'dark' ? 'text-zinc-400 hover:text-white' : 'text-zinc-500 hover:text-zinc-900'
-        return (
-          <button
-            key={option}
-            type="button"
-            role="radio"
-            aria-checked={active}
-            onClick={() => onChange(option)}
-            className={`rounded-full px-3 py-1.5 text-[11px] font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
-              active ? activeClass : idleClass
-            }`}
-          >
-            {labels[option]}
-          </button>
-        )
-      })}
-    </div>
-  )
-}
-
 function FloatingNav({ active, onSelect }: { active: NavTab; onSelect: (tab: NavTab) => void }) {
   const items: readonly { tab: NavTab; icon: LucideIcon; label: string }[] = [
     { tab: 'transfers', icon: ArrowLeftRight, label: 'Transferencias' },
-    { tab: 'wallet', icon: Calculator, label: 'Calculadora' },
+    { tab: 'wallet', icon: Divide, label: 'Dividir cuenta' },
     { tab: 'social', icon: Users, label: 'Muro Social' },
     { tab: 'profile', icon: User, label: 'Perfil' },
   ]
   return (
     <nav
       aria-label="Navegación principal"
-      className="absolute bottom-6 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-[#09090B] p-1.5 shadow-2xl shadow-black/40 ring-1 ring-white/10"
+      className="absolute bottom-6 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-obsidian-900 p-1.5 shadow-2xl shadow-black/40 ring-1 ring-white/10"
     >
       {items.map(({ tab, icon: Icon, label }) => {
         const isActive = active === tab
@@ -1249,8 +1136,8 @@ function FloatingNav({ active, onSelect }: { active: NavTab; onSelect: (tab: Nav
             aria-label={label}
             aria-current={isActive ? 'page' : undefined}
             onClick={() => onSelect(tab)}
-            className={`flex h-11 w-11 items-center justify-center rounded-full transition active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
-              isActive ? 'bg-white text-black' : 'text-zinc-400 hover:text-white'
+            className={`flex h-11 w-11 items-center justify-center rounded-full transition active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-300 ${
+              isActive ? 'bg-cloud-100 text-obsidian-900' : 'text-zinc-400 hover:text-cloud-100'
             }`}
           >
             <Icon className="h-5 w-5" strokeWidth={isActive ? 2.2 : 1.8} />
@@ -1264,8 +1151,6 @@ function FloatingNav({ active, onSelect }: { active: NavTab; onSelect: (tab: Nav
 /* ═══════════════════════════ View 1: Home ═══════════════════════════ */
 function HomeScreen({
   balances,
-  currency,
-  onCurrencyChange,
   hideBalance,
   onToggleHide,
   mode,
@@ -1281,8 +1166,6 @@ function HomeScreen({
   scrollSignal,
 }: {
   balances: Balances
-  currency: CurrencyCode
-  onCurrencyChange: (currency: CurrencyCode) => void
   hideBalance: boolean
   onToggleHide: () => void
   mode: TransferMode
@@ -1299,7 +1182,6 @@ function HomeScreen({
 }) {
   const sheetRef = useRef<HTMLDivElement>(null)
   const activityRef = useRef<HTMLDivElement>(null)
-  const secondary = otherCurrency(currency)
 
   useEffect(() => {
     if (scrollSignal === 0) return
@@ -1310,43 +1192,43 @@ function HomeScreen({
 
   const quickActions: readonly { id: QuickActionId; icon: LucideIcon; label: string }[] = [
     { id: 'topup', icon: Plus, label: 'Recargar' },
-    { id: 'calculator', icon: ArrowLeftRight, label: 'Calcular' },
+    { id: 'split', icon: Divide, label: 'Dividir' },
     { id: 'qr', icon: QrCode, label: 'Cobrar QR' },
     { id: 'withdraw', icon: ArrowUpFromLine, label: 'Retirar' },
   ]
 
   return (
-    <div className="flex h-full flex-col bg-[#09090B]">
+    <div className="flex h-full flex-col bg-obsidian-900">
       {/* ── Dark header ── */}
       <StatusBar />
       <div className="shrink-0 px-5 pb-5">
         <div className="flex items-center justify-between">
           <h3 className="text-[26px] font-bold tracking-tight">Vaivén</h3>
-          <CurrencyToggle value={currency} onChange={onCurrencyChange} labels={{ USD: '$ USD', BS: 'Bs. VES' }} />
+          <span className="rounded-full border border-zinc-800 bg-obsidian-800 px-3 py-1.5 text-[11px] font-semibold text-zinc-300">
+            Bs. · VES
+          </span>
         </div>
 
         <div className="mt-3 flex items-end justify-between">
           <div className="min-w-0">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-zinc-500">Saldo disponible</p>
-            <p key={`${currency}-${balances[currency]}`} className="animate-vv-pop text-[30px] font-bold leading-tight tracking-tight">
-              {hideBalance ? '••••••' : formatMoney(balances[currency], currency)}
+            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-zinc-400">Saldo disponible</p>
+            <p key={balances.BS} className="animate-vv-pop text-[30px] font-bold leading-tight tracking-tight">
+              {hideBalance ? '••••••' : formatMoney(balances.BS)}
             </p>
-            <p className="truncate text-xs text-zinc-400">
-              {hideBalance ? '••••' : formatMoney(balances[secondary], secondary)} · BCV {BCV_RATE_LABEL}
-            </p>
+            <p className="truncate text-xs text-zinc-400">Bolívares · 0% comisión entre usuarios</p>
           </div>
           <button
             type="button"
             onClick={onToggleHide}
             aria-label={hideBalance ? 'Mostrar saldos' : 'Ocultar saldos'}
-            className="mb-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#18181B] text-zinc-300 transition hover:text-white active:scale-95"
+            className="mb-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-obsidian-800 text-zinc-300 transition hover:text-cloud-100 active:scale-95"
           >
             {hideBalance ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
           </button>
         </div>
 
         {/* Send / Request split pill */}
-        <div className="mt-4 grid grid-cols-2 gap-1 rounded-full bg-[#18181B] p-1">
+        <div className="mt-4 grid grid-cols-2 gap-1 rounded-full bg-obsidian-800 p-1">
           {(['send', 'request'] as const).map((option) => (
             <button
               key={option}
@@ -1354,7 +1236,7 @@ function HomeScreen({
               aria-pressed={mode === option}
               onClick={() => onOpenSend(null, option)}
               className={`rounded-full py-2.5 text-sm font-semibold transition active:scale-[0.97] ${
-                mode === option ? 'bg-white text-black' : 'bg-[#18181B] text-white hover:bg-zinc-800'
+                mode === option ? 'bg-cloud-100 text-obsidian-900' : 'bg-obsidian-800 text-cloud-100 hover:bg-zinc-800'
               }`}
             >
               {option === 'send' ? 'Enviar' : 'Solicitar'}
@@ -1372,7 +1254,7 @@ function HomeScreen({
             onClick={() => onOpenSend(null, mode)}
             className="group flex w-14 shrink-0 flex-col items-center gap-1.5"
           >
-            <span className="flex h-14 w-14 items-center justify-center rounded-full border border-dashed border-zinc-600 text-white transition group-hover:border-white group-active:scale-95">
+            <span className="flex h-14 w-14 items-center justify-center rounded-full border border-dashed border-zinc-600 text-cloud-100 transition group-hover:border-cloud-100 group-active:scale-95">
               <Plus className="h-5 w-5" />
             </span>
             <span className="text-[11px] text-zinc-400">Nuevo</span>
@@ -1388,7 +1270,7 @@ function HomeScreen({
               <span className="transition group-hover:scale-105 group-active:scale-95">
                 <Avatar username={contact.username} size="lg" />
               </span>
-              <span className="w-full truncate text-center text-[11px] text-zinc-400 group-hover:text-white">
+              <span className="w-full truncate text-center text-[11px] text-zinc-400 group-hover:text-cloud-100">
                 @{contact.username}
               </span>
             </button>
@@ -1399,7 +1281,7 @@ function HomeScreen({
       {/* ── White sheet ── */}
       <div
         ref={sheetRef}
-        className="vv-no-scrollbar relative flex-1 overflow-y-auto rounded-t-[32px] bg-white px-5 pb-28 pt-6 text-zinc-900"
+        className="vv-no-scrollbar relative flex-1 overflow-y-auto rounded-t-[32px] bg-cloud-100 px-5 pb-28 pt-6 text-zinc-900"
       >
         <div className="grid grid-cols-4 gap-2">
           {quickActions.map(({ id, icon: Icon, label }) => (
@@ -1409,7 +1291,7 @@ function HomeScreen({
               onClick={() => onQuickAction(id)}
               className="group flex flex-col items-center gap-1.5"
             >
-              <span className="flex h-14 w-14 items-center justify-center rounded-full bg-zinc-100 text-zinc-900 transition group-hover:bg-zinc-200 group-active:scale-95">
+              <span className="flex h-14 w-14 items-center justify-center rounded-full bg-white text-zinc-900 transition group-hover:bg-zinc-200 group-active:scale-95">
                 <Icon className="h-5 w-5" strokeWidth={1.8} />
               </span>
               <span className="text-[11px] font-medium text-zinc-700">{label}</span>
@@ -1421,13 +1303,13 @@ function HomeScreen({
           <div className="flex items-center justify-between">
             <h4 className="text-base font-bold tracking-tight">Actividad reciente</h4>
             {activityTab === 'social' && (
-              <span className="flex items-center gap-1 rounded-full bg-zinc-100 px-2.5 py-1 text-[10px] font-semibold text-zinc-700">
+              <span className="flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[10px] font-semibold text-zinc-700">
                 <Lock className="h-3 w-3" /> Montos ocultos
               </span>
             )}
           </div>
 
-          <div role="tablist" aria-label="Filtro de actividad" className="mt-3 grid grid-cols-2 rounded-full bg-zinc-100 p-1">
+          <div role="tablist" aria-label="Filtro de actividad" className="mt-3 grid grid-cols-2 rounded-full bg-white p-1">
             {(['mine', 'social'] as const).map((tab) => (
               <button
                 key={tab}
@@ -1436,7 +1318,7 @@ function HomeScreen({
                 aria-selected={activityTab === tab}
                 onClick={() => onActivityTabChange(tab)}
                 className={`rounded-full py-2 text-[12px] font-semibold transition ${
-                  activityTab === tab ? 'bg-[#09090B] text-white' : 'text-zinc-500 hover:text-zinc-900'
+                  activityTab === tab ? 'bg-obsidian-900 text-cloud-100' : 'text-zinc-600 hover:text-zinc-900'
                 }`}
               >
                 {tab === 'mine' ? 'Mis Movimientos' : 'Muro Social'}
@@ -1458,14 +1340,14 @@ function HomeScreen({
 }
 
 function statusLabel(item: ActivityItem): string {
-  if (item.status === 'SUPERVISOR') return 'Supervisor'
+  if (item.status === 'FOUR_EYES') return '4 ojos'
   return item.kind === 'request' ? 'Pendiente' : 'En revisión'
 }
 
 function settleLabel(item: ActivityItem): string {
   if (item.kind === 'request') return `Simular pago de ${item.title}`
-  if (item.status === 'SUPERVISOR') return 'Aprobar como Supervisor'
-  return 'Simular aprobación del Operador'
+  if (item.status === 'FOUR_EYES') return 'Simular aprobación de 2 operadores'
+  return 'Simular aprobación del operador'
 }
 
 function MovementList({
@@ -1488,7 +1370,7 @@ function MovementList({
         if (items.length === 0) return null
         return (
           <section key={day}>
-            <p className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">{label}</p>
+            <p className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-zinc-600">{label}</p>
             <ul>
               {items.map((item) => (
                 <MovementRow key={item.id} item={item} highlighted={item.id === highlightId} onSettle={onSettle} />
@@ -1511,26 +1393,26 @@ function MovementRow({
   onSettle: (id: string) => void
 }) {
   const pending = item.status !== 'COMPLETED'
-  const amountClass = pending ? 'text-zinc-400' : item.sign > 0 ? 'text-[#10B981]' : 'text-zinc-900'
+  const amountClass = pending ? 'text-zinc-600' : item.sign > 0 ? 'text-success' : 'text-zinc-900'
   const KindIcon: LucideIcon | null =
     item.kind === 'topup' ? ArrowDownToLine : item.kind === 'withdrawal' ? ArrowUpFromLine : null
 
   return (
     <li
       className={`-mx-2 flex items-center gap-3 rounded-2xl px-2 py-2.5 transition-colors ${
-        highlighted ? 'animate-slide-up bg-zinc-100' : ''
+        highlighted ? 'animate-slide-up bg-white' : ''
       }`}
     >
       {item.counterparty ? (
         <Avatar username={item.counterparty} tone="light" />
       ) : (
-        <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-zinc-100">
+        <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white">
           {KindIcon && <KindIcon className="h-4 w-4" strokeWidth={1.8} />}
         </span>
       )}
       <div className="min-w-0 flex-1">
         <p className="truncate text-[13px] font-semibold">{item.title}</p>
-        <p className="truncate text-[11px] text-zinc-500">
+        <p className="truncate text-[11px] text-zinc-600">
           {item.detail} · {item.time}
         </p>
         {pending && (
@@ -1546,9 +1428,9 @@ function MovementRow({
       <div className="shrink-0 text-right">
         <p className={`text-[13px] font-semibold ${amountClass}`}>
           {item.sign > 0 ? '+' : '-'}
-          {formatMoney(item.amountMinor, item.currency)}
+          {formatMoney(item.amountMinor)}
         </p>
-        {item.secondary && <p className="text-[10px] text-zinc-500">{item.secondary}</p>}
+        {item.secondary && <p className="text-[10px] text-zinc-600">{item.secondary}</p>}
         {pending && (
           <span className="mt-0.5 inline-flex items-center gap-1 rounded-full border border-zinc-200 px-2 py-0.5 text-[10px] font-medium text-zinc-600">
             <Clock className="h-2.5 w-2.5" /> {statusLabel(item)}
@@ -1570,7 +1452,7 @@ function WallList({
 }) {
   return (
     <div>
-      <ul className="divide-y divide-zinc-100">
+      <ul className="divide-y divide-zinc-200">
         {wall.map((post) => {
           const fromMe = post.from === USER.username
           const toMe = post.to === USER.username
@@ -1578,21 +1460,21 @@ function WallList({
             <li
               key={post.id}
               className={`-mx-2 flex gap-3 rounded-2xl px-2 py-3 ${
-                post.id === `post-${highlightId ?? ''}` ? 'animate-slide-up bg-zinc-100' : ''
+                post.id === `post-${highlightId ?? ''}` ? 'animate-slide-up bg-white' : ''
               }`}
             >
               <div className="flex shrink-0 -space-x-3">
-                <span className="rounded-full ring-2 ring-white">
+                <span className="rounded-full ring-2 ring-cloud-100">
                   <Avatar username={post.from} size="sm" tone="light" />
                 </span>
-                <span className="rounded-full ring-2 ring-white">
+                <span className="rounded-full ring-2 ring-cloud-100">
                   <Avatar username={post.to} size="sm" tone="light" />
                 </span>
               </div>
               <div className="min-w-0 flex-1">
                 <p className="text-[13px] leading-snug">
                   <span className="font-semibold">{fromMe ? 'Tú' : `@${post.from}`}</span>
-                  <span className="text-zinc-500">{fromMe ? ' pagaste a ' : toMe ? ' te pagó' : ' pagó a '}</span>
+                  <span className="text-zinc-600">{fromMe ? ' pagaste a ' : toMe ? ' te pagó' : ' pagó a '}</span>
                   {!toMe && <span className="font-semibold">@{post.to}</span>}
                 </p>
                 <p className="mt-0.5 text-[13px] text-zinc-700">{post.concept}</p>
@@ -1604,20 +1486,20 @@ function WallList({
                     aria-pressed={post.liked}
                     aria-label={`Me gusta (${post.likes})`}
                     className={`flex items-center gap-1 text-[11px] font-semibold transition active:scale-90 ${
-                      post.liked ? 'text-red-500' : 'text-zinc-500 hover:text-zinc-900'
+                      post.liked ? 'text-red-500' : 'text-zinc-600 hover:text-zinc-900'
                     }`}
                   >
                     <Heart className="h-3.5 w-3.5" fill={post.liked ? 'currentColor' : 'none'} />
                     {post.likes}
                   </button>
-                  <span className="text-[11px] text-zinc-500">{post.time}</span>
+                  <span className="text-[11px] text-zinc-600">{post.time}</span>
                 </div>
               </div>
             </li>
           )
         })}
       </ul>
-      <p className="mt-3 flex items-center justify-center gap-1.5 text-[11px] text-zinc-500">
+      <p className="mt-3 flex items-center justify-center gap-1.5 text-[11px] text-zinc-600">
         <ShieldCheck className="h-3.5 w-3.5" /> Los montos y la moneda nunca se muestran en el muro
       </p>
     </div>
@@ -1646,10 +1528,10 @@ function SendScreen({
   const contact = draft.recipient ? findContact(draft.recipient) : undefined
   const isSend = draft.mode === 'send'
   const amountMinor = parseAmountInput(draft.amountInput)
-  const available = balances[draft.currency]
+  const available = balances.BS
   const exceeds = isSend && amountMinor > available
   const canSubmit = contact !== undefined && amountMinor > 0 && !exceeds
-  const display = formatAmountInput(draft.amountInput, draft.currency)
+  const display = formatAmountInput(draft.amountInput)
   const sizeClass = display.length > 14 ? 'text-3xl' : display.length > 10 ? 'text-4xl' : 'text-5xl'
 
   const sliderLabel = !contact
@@ -1658,7 +1540,7 @@ function SendScreen({
       ? 'Ingresa un monto'
       : exceeds
         ? 'Saldo insuficiente'
-        : `${isSend ? 'Desliza para enviar' : 'Desliza para solicitar'} ${formatMoney(amountMinor, draft.currency)}`
+        : `${isSend ? 'Desliza para enviar' : 'Desliza para solicitar'} ${formatMoney(amountMinor)}`
 
   const press = (key: KeypadKey) => {
     onDraftChange((current) => ({ ...current, amountInput: applyKeypadInput(current.amountInput, key) }))
@@ -1674,7 +1556,7 @@ function SendScreen({
   }
 
   return (
-    <div className="flex h-full flex-col bg-[#09090B]" onKeyDown={handleKeyDown}>
+    <div className="flex h-full flex-col bg-obsidian-900" onKeyDown={handleKeyDown}>
       <StatusBar />
 
       <div className="flex items-center justify-between px-5 pt-1">
@@ -1682,16 +1564,12 @@ function SendScreen({
           type="button"
           onClick={onBack}
           aria-label="Volver"
-          className="flex h-10 w-10 items-center justify-center rounded-full bg-[#18181B] transition hover:bg-zinc-800 active:scale-95"
+          className="flex h-10 w-10 items-center justify-center rounded-full bg-obsidian-800 transition hover:bg-zinc-800 active:scale-95"
         >
           <ChevronLeft className="h-5 w-5" />
         </button>
         <h3 className="text-base font-semibold">{isSend ? 'Enviar dinero' : 'Solicitar dinero'}</h3>
-        <CurrencyToggle
-          value={draft.currency}
-          onChange={(next) => onDraftChange((current) => ({ ...current, currency: next }))}
-          labels={{ USD: 'USD', BS: 'Bs' }}
-        />
+        <span aria-hidden="true" className="h-10 w-10" />
       </div>
 
       {/* Recipient pill */}
@@ -1700,7 +1578,7 @@ function SendScreen({
           type="button"
           onClick={() => setPickerOpen((open) => !open)}
           aria-expanded={pickerOpen}
-          className="flex w-full items-center gap-3 rounded-full border border-zinc-800 bg-[#18181B] py-1.5 pl-1.5 pr-4 text-left transition hover:border-zinc-700"
+          className="flex w-full items-center gap-3 rounded-full border border-zinc-800 bg-obsidian-800 py-1.5 pl-1.5 pr-4 text-left transition hover:border-zinc-700"
         >
           {contact ? (
             <Avatar username={contact.username} size="sm" />
@@ -1736,9 +1614,9 @@ function SendScreen({
       {/* Dynamic amount */}
       <div className="flex min-h-0 flex-1 flex-col items-center justify-center px-5">
         <p
-          key={`${draft.amountInput}-${draft.currency}`}
+          key={draft.amountInput}
           aria-live="polite"
-          className={`animate-vv-pop font-bold tracking-tight ${sizeClass} ${amountMinor === 0 ? 'text-zinc-500' : 'text-white'}`}
+          className={`animate-vv-pop font-bold tracking-tight ${sizeClass} ${amountMinor === 0 ? 'text-zinc-400' : 'text-cloud-100'}`}
         >
           {display}
         </p>
@@ -1746,8 +1624,8 @@ function SendScreen({
           {!isSend
             ? '0% comisión · Recibirá una notificación para pagarte'
             : exceeds
-              ? `Saldo insuficiente · Disponible ${formatMoney(available, draft.currency)}`
-              : `Saldo restante: ${formatMoney(available - amountMinor, draft.currency)} después de este envío (0% comisión)`}
+              ? `Saldo insuficiente · Disponible ${formatMoney(available)}`
+              : `Saldo restante: ${formatMoney(available - amountMinor)} después de este envío (0% comisión)`}
         </p>
       </div>
 
@@ -1764,7 +1642,7 @@ function SendScreen({
                 onDraftChange((current) => ({ ...current, conceptId: selected ? null : concept.id }))
               }
               className={`shrink-0 rounded-full border px-3.5 py-2 text-[13px] font-medium transition active:scale-95 ${
-                selected ? 'border-white bg-white text-black' : 'border-zinc-800 bg-[#18181B] text-zinc-200 hover:border-zinc-700'
+                selected ? 'border-cloud-100 bg-cloud-100 text-obsidian-900' : 'border-zinc-800 bg-obsidian-800 text-zinc-200 hover:border-zinc-700'
               }`}
             >
               {concept.emoji} {concept.label}
@@ -1781,7 +1659,7 @@ function SendScreen({
             visibility: current.visibility === 'FRIENDS' ? 'PRIVATE' : 'FRIENDS',
           }))
         }
-        className="mx-auto mt-2.5 flex items-center gap-1.5 text-[11px] text-zinc-400 transition hover:text-white"
+        className="mx-auto mt-2.5 flex items-center gap-1.5 text-[11px] text-zinc-400 transition hover:text-cloud-100"
       >
         {draft.visibility === 'FRIENDS' ? (
           <>
@@ -1802,7 +1680,7 @@ function SendScreen({
             type="button"
             onClick={() => press(key)}
             aria-label={key === 'del' ? 'Borrar' : key === '.' ? 'Punto decimal' : key}
-            className="flex h-12 items-center justify-center rounded-2xl text-2xl font-medium text-white transition hover:bg-[#18181B] active:scale-95 active:bg-zinc-800"
+            className="flex h-12 items-center justify-center rounded-2xl text-2xl font-medium text-cloud-100 transition hover:bg-obsidian-800 active:scale-95 active:bg-zinc-800"
           >
             {key === 'del' ? <Delete className="h-6 w-6" /> : key}
           </button>
@@ -1829,16 +1707,16 @@ function RecipientPicker({ selected, onSelect }: { selected: string | null; onSe
   const results: readonly Contact[] = normalized ? (exact ? [exact] : []) : CONTACTS
 
   return (
-    <div className="animate-vv-pop absolute left-5 right-5 top-full z-20 mt-2 rounded-3xl border border-zinc-800 bg-[#18181B] p-3 shadow-2xl shadow-black/60">
-      <label className="flex items-center gap-2 rounded-full border border-zinc-800 bg-[#09090B] px-3 py-2">
-        <Search className="h-3.5 w-3.5 shrink-0 text-zinc-500" />
+    <div className="animate-vv-pop absolute left-5 right-5 top-full z-20 mt-2 rounded-3xl border border-zinc-800 bg-obsidian-800 p-3 shadow-2xl shadow-black/60">
+      <label className="flex items-center gap-2 rounded-full border border-zinc-800 bg-obsidian-900 px-3 py-2">
+        <Search className="h-3.5 w-3.5 shrink-0 text-zinc-400" />
         <input
           ref={inputRef}
           value={query}
           onChange={(event) => setQuery(event.target.value.replace(/[^@a-zA-Z0-9_]/g, '').slice(0, 20))}
           placeholder="Buscar @usuario exacto"
           aria-label="Buscar por @usuario exacto"
-          className="w-full bg-transparent text-[13px] text-white outline-none placeholder:text-zinc-500"
+          className="w-full bg-transparent text-[13px] text-cloud-100 outline-none placeholder:text-zinc-400"
         />
       </label>
       <ul className="vv-no-scrollbar mt-2 max-h-44 overflow-y-auto">
@@ -1864,7 +1742,7 @@ function RecipientPicker({ selected, onSelect }: { selected: string | null; onSe
           Sin resultados. Por privacidad, la búsqueda es solo por @usuario exacto.
         </p>
       )}
-      {!normalized && <p className="px-2 pt-1 text-[10px] text-zinc-500">Tip demo: prueba con @luisa o @jose</p>}
+      {!normalized && <p className="px-2 pt-1 text-[10px] text-zinc-400">Tip demo: prueba con @luisa o @jose</p>}
     </div>
   )
 }
@@ -1969,8 +1847,8 @@ function SlideToConfirm({
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerCancel}
         onKeyDown={handleKeyDown}
-        className={`absolute left-1 top-1 flex h-12 w-12 touch-none items-center justify-center rounded-full shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
-          disabled ? 'cursor-not-allowed bg-zinc-700 text-zinc-500' : 'cursor-grab bg-white text-black active:cursor-grabbing'
+        className={`absolute left-1 top-1 flex h-12 w-12 touch-none items-center justify-center rounded-full shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-300 ${
+          disabled ? 'cursor-not-allowed bg-zinc-700 text-zinc-400' : 'cursor-grab bg-cloud-100 text-obsidian-900 active:cursor-grabbing'
         } ${dragging ? '' : 'transition-transform duration-300'}`}
         style={{ transform: `translateX(${offset}px)` }}
       >
@@ -2038,7 +1916,7 @@ function PinSheet({
         role="dialog"
         aria-modal="true"
         aria-label="Confirmar con PIN"
-        className="animate-vv-sheet-up w-full rounded-t-[32px] border-t border-zinc-800 bg-[#18181B] px-6 pb-9 pt-3"
+        className="animate-vv-sheet-up w-full rounded-t-[32px] border-t border-zinc-800 bg-obsidian-800 px-6 pb-9 pt-3"
       >
         <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-zinc-700" />
         <div className="flex items-start justify-between">
@@ -2066,13 +1944,13 @@ function PinSheet({
                 error
                   ? 'border-red-400 bg-red-400'
                   : index < pin.length
-                    ? 'border-white bg-white'
+                    ? 'border-cloud-100 bg-cloud-100'
                     : 'border-zinc-600 bg-transparent'
               }`}
             />
           ))}
         </div>
-        <p className={`mt-3 h-4 text-center text-[11px] ${error ? 'text-red-400' : 'text-zinc-500'}`}>
+        <p className={`mt-3 h-4 text-center text-[11px] ${error ? 'text-red-400' : 'text-zinc-400'}`}>
           {error ? 'PIN incorrecto, intenta de nuevo' : 'PIN demo: 1 2 3 4 5 6'}
         </p>
 
@@ -2098,7 +1976,7 @@ function PinSheet({
           type="button"
           onClick={autofill}
           disabled={locked}
-          className="mt-3 w-full rounded-full border border-zinc-700 py-3 text-[13px] font-semibold text-white transition hover:bg-zinc-800 active:scale-[0.98] disabled:opacity-50"
+          className="mt-3 w-full rounded-full border border-zinc-700 py-3 text-[13px] font-semibold text-cloud-100 transition hover:bg-zinc-800 active:scale-[0.98] disabled:opacity-50"
         >
           Autocompletar PIN demo
         </button>
@@ -2112,11 +1990,11 @@ function ProcessingOverlay() {
     <div
       role="status"
       aria-live="assertive"
-      className="animate-fade-in absolute inset-0 z-50 flex flex-col items-center justify-center bg-[#09090B]/95"
+      className="animate-fade-in absolute inset-0 z-50 flex flex-col items-center justify-center bg-obsidian-900/95"
     >
-      <LoaderCircle className="h-10 w-10 animate-spin text-white" strokeWidth={2} />
+      <LoaderCircle className="h-10 w-10 animate-spin text-cloud-100" strokeWidth={2} />
       <p className="mt-4 text-sm font-semibold">Procesando…</p>
-      <p className="mt-1 text-[11px] text-zinc-500">Registrando asientos en el libro mayor</p>
+      <p className="mt-1 text-[11px] text-zinc-400">Registrando asientos en el libro mayor</p>
     </div>
   )
 }
@@ -2125,11 +2003,11 @@ function ProcessingOverlay() {
 function ReceiptScreen({ receipt, onDone }: { receipt: ReceiptData; onDone: () => void }) {
   const pending = receipt.variant === 'pending'
   return (
-    <div className="flex h-full flex-col bg-[#09090B]">
+    <div className="flex h-full flex-col bg-obsidian-900">
       <StatusBar />
       <div className="vv-no-scrollbar flex-1 overflow-y-auto px-6 pt-6">
         <div className="flex flex-col items-center text-center">
-          <div className="animate-vv-scale-in flex h-20 w-20 items-center justify-center rounded-full bg-white text-black shadow-[0_0_0_10px_rgba(255,255,255,0.06)]">
+          <div className="animate-vv-scale-in flex h-20 w-20 items-center justify-center rounded-full bg-cloud-100 text-obsidian-900 shadow-[0_0_0_10px_rgba(255,255,255,0.06)]">
             {pending ? (
               <Clock className="h-9 w-9" strokeWidth={2.2} />
             ) : (
@@ -2151,15 +2029,15 @@ function ReceiptScreen({ receipt, onDone }: { receipt: ReceiptData; onDone: () =
           <p className="mt-1.5 text-sm text-zinc-400">{receipt.title}</p>
         </div>
 
-        <dl className="mt-7 divide-y divide-zinc-800 rounded-3xl border border-zinc-800 bg-[#18181B]/60 px-4">
+        <dl className="mt-7 divide-y divide-zinc-800 rounded-3xl border border-zinc-800 bg-obsidian-800/60 px-4">
           {receipt.rows.map((row) => (
             <div key={row.label} className="flex items-center justify-between gap-4 py-3">
               <dt className="shrink-0 text-[13px] text-zinc-400">{row.label}</dt>
-              <dd className="truncate text-right text-[13px] font-medium text-white">{row.value}</dd>
+              <dd className="truncate text-right text-[13px] font-medium text-cloud-100">{row.value}</dd>
             </div>
           ))}
         </dl>
-        <p className="mt-4 flex items-center justify-center gap-1.5 pb-2 text-[11px] text-zinc-500">
+        <p className="mt-4 flex items-center justify-center gap-1.5 pb-2 text-[11px] text-zinc-400">
           <ShieldCheck className="h-3.5 w-3.5" /> Asiento inmutable registrado en el libro mayor
         </p>
       </div>
@@ -2167,7 +2045,7 @@ function ReceiptScreen({ receipt, onDone }: { receipt: ReceiptData; onDone: () =
         <button
           type="button"
           onClick={onDone}
-          className="w-full rounded-full bg-white py-4 text-[15px] font-semibold text-black transition hover:bg-zinc-200 active:scale-[0.98]"
+          className="w-full rounded-full bg-cloud-100 py-4 text-[15px] font-semibold text-obsidian-900 transition hover:bg-zinc-200 active:scale-[0.98]"
         >
           Listo
         </button>
@@ -2176,154 +2054,64 @@ function ReceiptScreen({ receipt, onDone }: { receipt: ReceiptData; onDone: () =
   )
 }
 
-/* ═══════════════ View 4: Billetera Dual + Bimodal (Calculadora ↔ Split Bill) ═══════════════ */
+/* ═══════════════ View 4: Billetera (Bs) + Dividir Cuenta (Split Bill) ═══════════════ */
 function WalletScreen({
   balances,
-  activeCurrency,
-  onCurrencyChange,
   hideBalance,
-  onUseAmount,
   onSplitRequest,
 }: {
   balances: Balances
-  activeCurrency: CurrencyCode
-  onCurrencyChange: (currency: CurrencyCode) => void
   hideBalance: boolean
-  onUseAmount: (amountMinor: number, currency: CurrencyCode) => void
-  onSplitRequest: (currency: CurrencyCode, totalMinor: number, splitCount: number) => string | null
+  onSplitRequest: (totalMinor: number, splitCount: number) => string | null
 }) {
-  const [bimodalTab, setBimodalTab] = useState<BimodalTab>('calculadora')
-  const [splitCount, setSplitCount] = useState(1)
+  const [splitCount, setSplitCount] = useState(2)
   const [customSplitOpen, setCustomSplitOpen] = useState(false)
   const [input, setInput] = useState('')
   const [error, setError] = useState<string | null>(null)
 
-  const isCalculator = bimodalTab === 'calculadora'
-  const targetCurrency = otherCurrency(activeCurrency)
   const amountMinor = parseAmountInput(input)
-  const equivalentMinor = convertReferenceMinor(amountMinor, activeCurrency)
   const safeDivisor = Math.max(1, splitCount)
   const perPersonMinor = Math.floor(amountMinor / safeDivisor)
 
-  const selectCurrency = (currency: CurrencyCode) => {
-    onCurrencyChange(currency)
-    setInput('')
-    setError(null)
-  }
-
-  const switchBimodalTab = (next: BimodalTab) => {
-    setBimodalTab(next)
-    setError(null)
-    if (next === 'split' && splitCount < 2) setSplitCount(2)
-  }
-
   const handlePrimaryAction = () => {
-    if (isCalculator) {
-      if (amountMinor <= 0) {
-        setError('Ingresa un monto para continuar.')
-        return
-      }
-      onUseAmount(amountMinor, activeCurrency)
-      return
-    }
-    const result = onSplitRequest(activeCurrency, amountMinor, safeDivisor)
+    const result = onSplitRequest(amountMinor, safeDivisor)
     setError(result)
     if (!result) setInput('')
   }
 
-  const cards: readonly CurrencyCode[] = ['USD', 'BS']
-
   return (
-    <div className="flex h-full flex-col bg-[#09090B]">
-      {/* ── Fixed Dual Wallet Header (Dólares / Bolívares) ── */}
+    <div className="flex h-full flex-col bg-obsidian-900">
+      {/* ── Fixed wallet header (Bs only) ── */}
       <StatusBar />
       <div className="shrink-0 px-5 pb-6">
-        <div className="flex items-center justify-between">
-          <h3 className="text-[26px] font-bold tracking-tight">Billetera Dual</h3>
-          <span className="rounded-full border border-zinc-800 bg-[#18181B] px-3 py-1.5 text-[10px] font-semibold text-zinc-300">
-            BCV {BCV_RATE_LABEL} · demo
-          </span>
-        </div>
-        <div className="mt-4 grid grid-cols-2 gap-3">
-          {cards.map((currency) => {
-            const active = currency === activeCurrency
-            return (
-              <button
-                key={currency}
-                type="button"
-                aria-pressed={active}
-                onClick={() => selectCurrency(currency)}
-                className={`rounded-3xl border p-4 text-left transition active:scale-[0.98] ${
-                  active ? 'border-white bg-[#18181B]' : 'border-zinc-800 bg-[#18181B]/50 hover:border-zinc-700'
-                }`}
-              >
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
-                  {currency === 'USD' ? 'Dólares' : 'Bolívares'}
-                </p>
-                <p className="mt-1 truncate text-[17px] font-bold tracking-tight">
-                  {hideBalance ? '••••' : formatMoney(balances[currency], currency)}
-                </p>
-                <p className="mt-0.5 text-[10px] text-zinc-500">
-                  {currency === 'USD' ? 'USD · Digital' : 'VES · Pago Móvil'}
-                </p>
-              </button>
-            )
-          })}
+        <h3 className="text-[26px] font-bold tracking-tight">Billetera</h3>
+        <div className="mt-4 rounded-3xl border border-zinc-800 bg-obsidian-800 p-4">
+          <p className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400">Bolívares</p>
+          <p className="mt-1 truncate text-[22px] font-bold tracking-tight">
+            {hideBalance ? '••••' : formatMoney(balances.BS)}
+          </p>
+          <p className="mt-0.5 text-[11px] text-zinc-400">VES · Recarga y retira por Pago Móvil</p>
         </div>
       </div>
 
-      {/* ── Bimodal White Sheet (Calculadora ↔ Dividir Cuenta) ── */}
-      <div className="vv-no-scrollbar flex-1 overflow-y-auto rounded-t-[32px] bg-white px-5 pb-28 pt-5 text-zinc-900">
+      {/* ── Split Bill sheet ── */}
+      <div className="vv-no-scrollbar flex-1 overflow-y-auto rounded-t-[32px] bg-cloud-100 px-5 pb-28 pt-5 text-zinc-900">
         <div className="flex items-center justify-between">
-          <h4 className="text-base font-bold tracking-tight">
-            {isCalculator ? 'Calculadora de Referencia' : 'Dividir Cuenta'}
-          </h4>
-          <span className="text-[11px] font-medium text-zinc-500">
-            {isCalculator ? 'Tasa BCV' : `÷ ${safeDivisor} ${safeDivisor === 1 ? 'persona' : 'personas'}`}
+          <h4 className="text-base font-bold tracking-tight">Dividir Cuenta</h4>
+          <span className="text-[11px] font-medium text-zinc-600">
+            ÷ {safeDivisor} {safeDivisor === 1 ? 'persona' : 'personas'}
           </span>
         </div>
 
-        {/* iOS-style Segmented Control */}
-        <div
-          role="tablist"
-          aria-label="Herramienta de billetera"
-          className="mt-3 grid grid-cols-2 rounded-full bg-zinc-100 p-1"
-        >
-          {(
-            [
-              { id: 'calculadora' as const, icon: ArrowLeftRight, label: 'Calculadora' },
-              { id: 'split' as const, icon: Users, label: 'Dividir Cuenta' },
-            ] as const
-          ).map(({ id, icon: Icon, label }) => {
-            const selected = bimodalTab === id
-            return (
-              <button
-                key={id}
-                type="button"
-                role="tab"
-                aria-selected={selected}
-                onClick={() => switchBimodalTab(id)}
-                className={`flex items-center justify-center gap-1.5 rounded-full py-2 text-[12px] font-semibold transition-all duration-300 ${
-                  selected ? 'bg-[#09090B] text-white shadow-sm' : 'text-zinc-500 hover:text-zinc-900'
-                }`}
-              >
-                <Icon className="h-3.5 w-3.5" strokeWidth={2} />
-                {label}
-              </button>
-            )
-          })}
-        </div>
-
-        {/* Animated Bimodal Body */}
-        <div key={bimodalTab} role="tabpanel" className="animate-vv-pop mt-4 transition-all duration-300">
+        <div className="animate-vv-pop mt-4">
           {/* Upper input card */}
-          <div className="rounded-3xl bg-zinc-100 p-4 transition-all duration-300">
-            <div className="flex items-center justify-between text-[11px] font-medium text-zinc-500">
-              <span>{isCalculator ? 'Monto a calcular' : 'Monto total a dividir'}</span>
-              <span>Disponible: {formatMoney(balances[activeCurrency], activeCurrency)}</span>
+          <div className="rounded-3xl bg-white p-4">
+            <div className="flex items-center justify-between text-[11px] font-medium text-zinc-600">
+              <span>Monto total a dividir</span>
+              <span>Disponible: {formatMoney(balances.BS)}</span>
             </div>
             <div className="mt-1 flex items-center gap-2">
-              <span className="text-2xl font-bold">{currencySymbol(activeCurrency)}</span>
+              <span className="text-2xl font-bold">Bs.</span>
               <input
                 value={input}
                 onChange={(event) => {
@@ -2332,93 +2120,59 @@ function WalletScreen({
                 }}
                 inputMode="decimal"
                 placeholder="0"
-                aria-label={isCalculator ? 'Monto a calcular' : 'Monto total a dividir'}
+                aria-label="Monto total a dividir"
                 className="w-full min-w-0 bg-transparent text-2xl font-bold outline-none placeholder:text-zinc-400"
               />
             </div>
 
-            {/* Shortcut pills */}
+            {/* Split presets */}
             <div className="mt-3 flex flex-wrap gap-2">
-              {isCalculator ? (
-                <>
-                  {CALCULATOR_PRESETS[activeCurrency].map((preset) => (
-                    <button
-                      key={preset}
-                      type="button"
-                      onClick={() => {
-                        setInput(minorToInput(preset))
-                        setError(null)
-                      }}
-                      className="rounded-full bg-white px-3 py-1.5 text-[11px] font-semibold transition hover:bg-zinc-200 active:scale-95"
-                    >
-                      {formatMoney(preset, activeCurrency, true)}
-                    </button>
-                  ))}
+              {SPLIT_PRESETS.map((count) => {
+                const selected = !customSplitOpen && splitCount === count
+                return (
                   <button
+                    key={count}
                     type="button"
+                    aria-pressed={selected}
                     onClick={() => {
-                      setInput(minorToInput(balances[activeCurrency]))
-                      setError(null)
-                    }}
-                    className="rounded-full bg-white px-3 py-1.5 text-[11px] font-semibold transition hover:bg-zinc-200 active:scale-95"
-                  >
-                    Máx
-                  </button>
-                </>
-              ) : (
-                <>
-                  {SPLIT_PRESETS.map((count) => {
-                    const selected = !customSplitOpen && splitCount === count
-                    return (
-                      <button
-                        key={count}
-                        type="button"
-                        aria-pressed={selected}
-                        onClick={() => {
-                          setSplitCount(count)
-                          setCustomSplitOpen(false)
-                          setError(null)
-                        }}
-                        className={`rounded-full px-3 py-1.5 text-[11px] font-semibold transition active:scale-95 ${
-                          selected
-                            ? 'bg-[#09090B] text-white'
-                            : 'bg-white text-zinc-900 hover:bg-zinc-200'
-                        }`}
-                      >
-                        Entre {count}
-                      </button>
-                    )
-                  })}
-                  <button
-                    type="button"
-                    aria-pressed={customSplitOpen}
-                    onClick={() => {
-                      setCustomSplitOpen((open) => !open)
-                      if (splitCount < 5) setSplitCount(5)
+                      setSplitCount(count)
+                      setCustomSplitOpen(false)
                       setError(null)
                     }}
                     className={`rounded-full px-3 py-1.5 text-[11px] font-semibold transition active:scale-95 ${
-                      customSplitOpen
-                        ? 'bg-[#09090B] text-white'
-                        : 'bg-white text-zinc-900 hover:bg-zinc-200'
+                      selected ? 'bg-obsidian-900 text-cloud-100' : 'bg-cloud-100 text-zinc-900 hover:bg-zinc-200'
                     }`}
                   >
-                    Personalizado{customSplitOpen ? ` (${splitCount})` : ''}
+                    Entre {count}
                   </button>
-                </>
-              )}
+                )
+              })}
+              <button
+                type="button"
+                aria-pressed={customSplitOpen}
+                onClick={() => {
+                  setCustomSplitOpen((open) => !open)
+                  if (splitCount < 5) setSplitCount(5)
+                  setError(null)
+                }}
+                className={`rounded-full px-3 py-1.5 text-[11px] font-semibold transition active:scale-95 ${
+                  customSplitOpen ? 'bg-obsidian-900 text-cloud-100' : 'bg-cloud-100 text-zinc-900 hover:bg-zinc-200'
+                }`}
+              >
+                Personalizado{customSplitOpen ? ` (${splitCount})` : ''}
+              </button>
             </div>
 
             {/* Custom split stepper */}
-            {!isCalculator && customSplitOpen && (
-              <div className="mt-3 flex items-center justify-between rounded-2xl bg-white px-3 py-2">
+            {customSplitOpen && (
+              <div className="mt-3 flex items-center justify-between rounded-2xl bg-cloud-100 px-3 py-2">
                 <span className="text-[11px] font-semibold text-zinc-600">Número de personas</span>
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
                     aria-label="Restar persona"
                     onClick={() => setSplitCount((count) => Math.max(2, count - 1))}
-                    className="flex h-7 w-7 items-center justify-center rounded-full bg-zinc-100 text-sm font-bold transition hover:bg-zinc-200 active:scale-90"
+                    className="flex h-7 w-7 items-center justify-center rounded-full bg-white text-sm font-bold transition hover:bg-zinc-200 active:scale-90"
                   >
                     −
                   </button>
@@ -2427,7 +2181,7 @@ function WalletScreen({
                     type="button"
                     aria-label="Sumar persona"
                     onClick={() => setSplitCount((count) => Math.min(20, count + 1))}
-                    className="flex h-7 w-7 items-center justify-center rounded-full bg-zinc-100 text-sm font-bold transition hover:bg-zinc-200 active:scale-90"
+                    className="flex h-7 w-7 items-center justify-center rounded-full bg-white text-sm font-bold transition hover:bg-zinc-200 active:scale-90"
                   >
                     +
                   </button>
@@ -2436,59 +2190,43 @@ function WalletScreen({
             )}
           </div>
 
-          {/* Central Circular Button */}
+          {/* Central circular button */}
           <div className="relative z-10 -my-3 flex justify-center">
             <button
               type="button"
-              onClick={() => {
-                if (isCalculator) selectCurrency(targetCurrency)
-                else setSplitCount((count) => (count >= 4 ? 2 : count + 1))
-              }}
-              aria-label={isCalculator ? 'Invertir moneda de referencia' : 'Cambiar divisor de personas'}
-              className="flex h-10 w-10 items-center justify-center rounded-full border-4 border-white bg-[#09090B] text-white transition-all duration-300 active:scale-90"
+              onClick={() => setSplitCount((count) => (count >= 4 ? 2 : count + 1))}
+              aria-label="Cambiar divisor de personas"
+              className="flex h-10 w-10 items-center justify-center rounded-full border-4 border-cloud-100 bg-obsidian-900 text-cloud-100 transition-all duration-300 active:scale-90"
             >
-              {isCalculator ? <ArrowUpDown className="h-4 w-4" /> : <Divide className="h-4 w-4" />}
+              <Divide className="h-4 w-4" />
             </button>
           </div>
 
-          {/* Lower Result Card */}
-          <div className="rounded-3xl bg-zinc-100 p-4 transition-all duration-300">
-            <div className="flex items-center justify-between text-[11px] font-medium text-zinc-500">
-              <span>{isCalculator ? 'Equivale a' : 'Monto por persona'}</span>
-              {!isCalculator && (
-                <span>
-                  {safeDivisor} {safeDivisor === 1 ? 'persona' : 'personas'} · 0% comisión
-                </span>
-              )}
+          {/* Result card */}
+          <div className="rounded-3xl bg-white p-4">
+            <div className="flex items-center justify-between text-[11px] font-medium text-zinc-600">
+              <span>Monto por persona</span>
+              <span>
+                {safeDivisor} {safeDivisor === 1 ? 'persona' : 'personas'} · 0% comisión
+              </span>
             </div>
-            <p
-              key={`${bimodalTab}-${amountMinor}-${activeCurrency}-${safeDivisor}`}
-              className="animate-vv-pop mt-1 truncate text-2xl font-bold"
-            >
-              {isCalculator
-                ? formatMoney(equivalentMinor, targetCurrency)
-                : formatMoney(perPersonMinor, activeCurrency)}
+            <p key={`${amountMinor}-${safeDivisor}`} className="animate-vv-pop mt-1 truncate text-2xl font-bold">
+              {formatMoney(perPersonMinor)}
             </p>
           </div>
 
-          {/* Footer Details */}
           <dl className="mt-4 space-y-2 text-[12px]">
-            <InfoRow label="Tasa BCV" value={`1 USD = Bs. ${BCV_RATE_LABEL}`} />
-            <InfoRow
-              label="Comisión"
-              value={isCalculator ? 'Gratis (Informativa)' : 'Gratis (0% P2P)'}
-            />
+            <InfoRow label="Comisión" value="Gratis (0% P2P)" />
           </dl>
 
           {error && <p className="mt-3 text-[12px] font-medium text-red-600">{error}</p>}
 
-          {/* Obsidian Black Action Button */}
           <button
             type="button"
             onClick={handlePrimaryAction}
-            className="mt-5 w-full rounded-full bg-zinc-950 py-4 text-[15px] font-semibold text-white transition-colors duration-200 hover:bg-zinc-800 active:scale-[0.98]"
+            className="mt-5 w-full rounded-full bg-sun-500 py-4 text-[15px] font-bold text-obsidian-900 transition-colors duration-200 hover:bg-sun-400 active:scale-[0.98] active:bg-sun-600"
           >
-            {isCalculator ? 'Usar este monto' : 'Solicitar a amigos'}
+            Solicitar a amigos
           </button>
         </div>
       </div>
@@ -2499,7 +2237,7 @@ function WalletScreen({
 function InfoRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-center justify-between">
-      <dt className="text-zinc-500">{label}</dt>
+      <dt className="text-zinc-600">{label}</dt>
       <dd className="font-semibold text-zinc-900">{value}</dd>
     </div>
   )
@@ -2514,7 +2252,7 @@ function BottomSheet({ title, onClose, children }: { title: string; onClose: () 
         aria-modal="true"
         aria-label={title}
         onClick={(event) => event.stopPropagation()}
-        className="vv-no-scrollbar animate-vv-sheet-up max-h-[88%] w-full overflow-y-auto rounded-t-[32px] bg-white px-5 pb-9 pt-3 text-zinc-900"
+        className="vv-no-scrollbar animate-vv-sheet-up max-h-[88%] w-full overflow-y-auto rounded-t-[32px] bg-cloud-100 px-5 pb-9 pt-3 text-zinc-900"
       >
         <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-zinc-200" />
         <div className="mb-4 flex items-center justify-between">
@@ -2523,7 +2261,7 @@ function BottomSheet({ title, onClose, children }: { title: string; onClose: () 
             type="button"
             onClick={onClose}
             aria-label="Cerrar"
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-zinc-100 transition hover:bg-zinc-200"
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-white transition hover:bg-zinc-200"
           >
             <X className="h-4 w-4" />
           </button>
@@ -2535,12 +2273,10 @@ function BottomSheet({ title, onClose, children }: { title: string; onClose: () 
 }
 
 function PresetChips({
-  currency,
   presets,
   value,
   onChange,
 }: {
-  currency: CurrencyCode
   presets: readonly number[]
   value: number
   onChange: (amountMinor: number) => void
@@ -2554,47 +2290,18 @@ function PresetChips({
           aria-pressed={value === preset}
           onClick={() => onChange(preset)}
           className={`rounded-full px-3.5 py-2 text-[12px] font-semibold transition active:scale-95 ${
-            value === preset ? 'bg-[#09090B] text-white' : 'bg-zinc-100 text-zinc-900 hover:bg-zinc-200'
+            value === preset ? 'bg-obsidian-900 text-cloud-100' : 'bg-white text-zinc-900 hover:bg-zinc-200'
           }`}
         >
-          {formatMoney(preset, currency, true)}
+          {formatMoney(preset, true)}
         </button>
       ))}
     </div>
   )
 }
 
-function OptionCard({
-  selected,
-  onClick,
-  icon: Icon,
-  title,
-  subtitle,
-}: {
-  selected: boolean
-  onClick: () => void
-  icon: LucideIcon
-  title: string
-  subtitle: string
-}) {
-  return (
-    <button
-      type="button"
-      aria-pressed={selected}
-      onClick={onClick}
-      className={`flex flex-col items-start gap-1 rounded-2xl border p-3 text-left transition active:scale-[0.98] ${
-        selected ? 'border-[#09090B] bg-zinc-50 ring-1 ring-[#09090B]' : 'border-zinc-200 hover:border-zinc-400'
-      }`}
-    >
-      <Icon className="h-4 w-4" strokeWidth={1.8} />
-      <span className="text-[13px] font-semibold">{title}</span>
-      <span className="text-[11px] text-zinc-500">{subtitle}</span>
-    </button>
-  )
-}
-
 function SheetLabel({ children }: { children: ReactNode }) {
-  return <p className="mb-2 mt-5 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">{children}</p>
+  return <p className="mb-2 mt-5 text-[11px] font-semibold uppercase tracking-wider text-zinc-600">{children}</p>
 }
 
 function PrimaryButton({
@@ -2611,7 +2318,7 @@ function PrimaryButton({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="mt-6 w-full rounded-full bg-[#09090B] py-4 text-[15px] font-semibold text-white transition hover:bg-zinc-800 active:scale-[0.98] disabled:bg-zinc-200 disabled:text-zinc-400"
+      className="mt-6 w-full rounded-full bg-obsidian-900 py-4 text-[15px] font-semibold text-cloud-100 transition hover:bg-zinc-800 active:scale-[0.98] disabled:bg-zinc-200 disabled:text-zinc-400"
     >
       {children}
     </button>
@@ -2623,54 +2330,29 @@ function TopUpSheet({
 }: {
   onSubmit: (method: FundingMethod, amountMinor: number, bankReference: string) => string | null
 }) {
-  const [method, setMethod] = useState<FundingMethod>('PAGO_MOVIL')
-  const currency: CurrencyCode = method === 'PAGO_MOVIL' ? 'BS' : 'USD'
-  const [amount, setAmount] = useState<number>(TOPUP_PRESETS.BS[1])
+  const method: FundingMethod = 'PAGO_MOVIL'
+  const [amount, setAmount] = useState<number>(TOPUP_PRESETS[1])
   const [reference, setReference] = useState('')
   const [error, setError] = useState<string | null>(null)
 
-  const changeMethod = (next: FundingMethod) => {
-    setMethod(next)
-    setAmount(TOPUP_PRESETS[next === 'PAGO_MOVIL' ? 'BS' : 'USD'][1])
-    setError(null)
-  }
-
   return (
     <div>
-      <div className="grid grid-cols-2 gap-2">
-        <OptionCard
-          selected={method === 'PAGO_MOVIL'}
-          onClick={() => changeMethod('PAGO_MOVIL')}
-          icon={Smartphone}
-          title="Pago Móvil"
-          subtitle="Bolívares · Inmediato"
-        />
-        <OptionCard
-          selected={method === 'USDT'}
-          onClick={() => changeMethod('USDT')}
-          icon={Wallet}
-          title="USDT"
-          subtitle="Red TRC-20 · Dólares"
-        />
+      <div className="flex items-center gap-3 rounded-2xl border border-zinc-200 p-3">
+        <Smartphone className="h-5 w-5 shrink-0" strokeWidth={1.8} />
+        <div>
+          <p className="text-[13px] font-semibold">Pago Móvil</p>
+          <p className="text-[11px] text-zinc-600">Bolívares · validado por un operador</p>
+        </div>
       </div>
 
-      <div className="mt-4 rounded-2xl bg-zinc-100 p-3.5 text-[12px] leading-relaxed text-zinc-700">
-        {method === 'PAGO_MOVIL' ? (
-          <>
-            <p className="font-semibold text-zinc-900">Paga a Vaivén Recaudadora</p>
-            <p>Banesco (0134) · 0414-555-0101 · J-50123456-7</p>
-          </>
-        ) : (
-          <>
-            <p className="font-semibold text-zinc-900">Envía USDT (TRC-20) a</p>
-            <p className="font-mono text-[11px]">TVa1v3nDem0Addr3ss8kP2x9xQ</p>
-          </>
-        )}
-        <p className="mt-1 text-[10px] text-zinc-500">Datos ilustrativos para la demo</p>
+      <div className="mt-4 rounded-2xl bg-white p-3.5 text-[12px] leading-relaxed text-zinc-700">
+        <p className="font-semibold text-zinc-900">Paga a Vaivén Recaudadora</p>
+        <p>Banesco (0134) · 0414-555-0101 · J-50123456-7</p>
+        <p className="mt-1 text-[10px] text-zinc-600">Datos ilustrativos para la demo</p>
       </div>
 
       <SheetLabel>Monto</SheetLabel>
-      <PresetChips currency={currency} presets={TOPUP_PRESETS[currency]} value={amount} onChange={setAmount} />
+      <PresetChips presets={TOPUP_PRESETS} value={amount} onChange={setAmount} />
 
       <SheetLabel>Nro. de referencia</SheetLabel>
       <input
@@ -2682,16 +2364,16 @@ function TopUpSheet({
         inputMode="numeric"
         placeholder="Ej. 004512"
         aria-label="Número de referencia de la operación"
-        className="w-full rounded-2xl border border-zinc-200 px-4 py-3 text-[14px] font-medium outline-none transition focus:border-[#09090B]"
+        className="w-full rounded-2xl border border-zinc-200 px-4 py-3 text-[14px] font-medium outline-none transition focus:border-obsidian-900"
       />
-      <p className="mt-1.5 text-[10px] text-zinc-500">Tip demo: usa 458201 para ver el rechazo de duplicados.</p>
+      <p className="mt-1.5 text-[10px] text-zinc-600">Tip demo: usa 458201 para ver el rechazo de duplicados.</p>
       {error && <p className="mt-2 text-[12px] font-medium text-red-600">{error}</p>}
 
       <PrimaryButton onClick={() => setError(onSubmit(method, amount, reference))} disabled={reference.length < 6}>
         Enviar comprobante
       </PrimaryButton>
-      <p className="mt-3 text-center text-[11px] text-zinc-500">
-        Un Operador verifica tu pago. El saldo se acredita al aprobarse.
+      <p className="mt-3 text-center text-[11px] text-zinc-600">
+        Un operador verifica tu pago (dos si supera el límite de 4 ojos). El saldo se acredita al aprobarse.
       </p>
     </div>
   )
@@ -2699,45 +2381,27 @@ function TopUpSheet({
 
 function WithdrawSheet({
   balances,
-  initialCurrency,
   onSubmit,
 }: {
   balances: Balances
-  initialCurrency: CurrencyCode
-  onSubmit: (currency: CurrencyCode, amountMinor: number, express: boolean) => string | null
+  onSubmit: (amountMinor: number) => string | null
 }) {
-  const [currency, setCurrency] = useState<CurrencyCode>(initialCurrency)
-  const [amount, setAmount] = useState<number>(WITHDRAW_PRESETS[initialCurrency][0])
-  const [express, setExpress] = useState(false)
+  const [amount, setAmount] = useState<number>(WITHDRAW_PRESETS[0])
   const [error, setError] = useState<string | null>(null)
 
-  const fee = express ? expressFee(amount) : 0
-  const total = amount + fee
-  const exceeds = total > balances[currency]
-  const needsSupervisor = amount > SUPERVISOR_THRESHOLD_MINOR[currency]
-
-  const changeCurrency = (next: CurrencyCode) => {
-    setCurrency(next)
-    setAmount(WITHDRAW_PRESETS[next][0])
-    setError(null)
-  }
+  const exceeds = amount > balances.BS
+  const needsFourEyes = amount > FOUR_EYES_THRESHOLD_MINOR
 
   return (
     <div>
-      <div className="flex items-center justify-between">
-        <p className="text-[12px] text-zinc-500">
-          Disponible: <span className="font-semibold text-zinc-900">{formatMoney(balances[currency], currency)}</span>
-        </p>
-        <CurrencyToggle value={currency} onChange={changeCurrency} labels={{ USD: 'USD', BS: 'Bs' }} theme="light" />
-      </div>
-      <p className="mt-2 text-[12px] text-zinc-500">
-        Destino: {currency === 'BS' ? 'Pago Móvil · 0414-•••-0101' : 'USDT · TVa1…9xQ'}
+      <p className="text-[12px] text-zinc-600">
+        Disponible: <span className="font-semibold text-zinc-900">{formatMoney(balances.BS)}</span>
       </p>
+      <p className="mt-2 text-[12px] text-zinc-600">Destino: Pago Móvil · 0414-•••-0101</p>
 
       <SheetLabel>Monto</SheetLabel>
       <PresetChips
-        currency={currency}
-        presets={WITHDRAW_PRESETS[currency]}
+        presets={WITHDRAW_PRESETS}
         value={amount}
         onChange={(next) => {
           setAmount(next)
@@ -2745,44 +2409,33 @@ function WithdrawSheet({
         }}
       />
 
-      <SheetLabel>Velocidad</SheetLabel>
-      <div className="grid grid-cols-2 gap-2">
-        <OptionCard selected={!express} onClick={() => setExpress(false)} icon={Clock} title="Estándar" subtitle="Gratis · 24 h" />
-        <OptionCard selected={express} onClick={() => setExpress(true)} icon={ArrowUpFromLine} title="Exprés" subtitle="1% · ~30 min" />
-      </div>
-
-      <dl className="mt-4 space-y-2 text-[12px]">
-        <InfoRow label="Comisión" value={fee === 0 ? 'Gratis' : formatMoney(fee, currency)} />
-        <InfoRow label="Total a reservar" value={formatMoney(total, currency)} />
+      <dl className="mt-5 space-y-2 text-[12px]">
+        <InfoRow label="Comisión" value="Gratis" />
+        <InfoRow label="Tiempo estimado" value="Menos de 10 min" />
+        <InfoRow label="Total a reservar" value={formatMoney(amount)} />
       </dl>
 
-      {needsSupervisor && (
-        <p className="mt-4 flex gap-2 rounded-2xl bg-zinc-100 p-3 text-[11px] leading-relaxed text-zinc-700">
+      {needsFourEyes && (
+        <p className="mt-4 flex gap-2 rounded-2xl bg-white p-3 text-[11px] leading-relaxed text-zinc-700">
           <ShieldCheck className="h-4 w-4 shrink-0" />
-          Supera {formatMoney(SUPERVISOR_THRESHOLD_MINOR[currency], currency, true)}: requiere aprobación de un
-          Supervisor (regla de cuatro ojos).
+          Supera {formatMoney(FOUR_EYES_THRESHOLD_MINOR)}: requiere la aprobación de dos operadores distintos
+          (regla de cuatro ojos).
         </p>
       )}
       {(exceeds || error) && (
         <p className="mt-3 text-[12px] font-medium text-red-600">{exceeds ? 'Saldo insuficiente para este retiro.' : error}</p>
       )}
 
-      <PrimaryButton onClick={() => setError(onSubmit(currency, amount, express))} disabled={exceeds}>
+      <PrimaryButton onClick={() => setError(onSubmit(amount))} disabled={exceeds}>
         Continuar con PIN
       </PrimaryButton>
     </div>
   )
 }
 
-function QrSheet({
-  currency,
-  onSimulate,
-}: {
-  currency: CurrencyCode
-  onSimulate: (currency: CurrencyCode, amountMinor: number) => void
-}) {
-  const [amount, setAmount] = useState<number>(QR_PRESETS[currency][1])
-  const matrix = buildQrMatrix(`vaiven:${USER.username}:${currency}:${amount}`)
+function QrSheet({ onSimulate }: { onSimulate: (amountMinor: number) => void }) {
+  const [amount, setAmount] = useState<number>(QR_PRESETS[1])
+  const matrix = buildQrMatrix(`vaiven:${USER.username}:${CURRENCY}:${amount}`)
 
   return (
     <div className="flex flex-col items-center">
@@ -2801,16 +2454,16 @@ function QrSheet({
       </div>
       <p className="mt-3 text-[13px] font-semibold">@{USER.username}</p>
       <p key={amount} className="animate-vv-pop text-3xl font-bold tracking-tight">
-        {formatMoney(amount, currency)}
+        {formatMoney(amount)}
       </p>
-      <p className="mt-1 text-[11px] text-zinc-500">0% comisión · QR ilustrativo para la demo</p>
+      <p className="mt-1 text-[11px] text-zinc-600">0% comisión · QR ilustrativo para la demo</p>
 
       <div className="mt-4">
-        <PresetChips currency={currency} presets={QR_PRESETS[currency]} value={amount} onChange={setAmount} />
+        <PresetChips presets={QR_PRESETS} value={amount} onChange={setAmount} />
       </div>
 
       <div className="w-full">
-        <PrimaryButton onClick={() => onSimulate(currency, amount)}>Simular pago de @{QR_PAYER}</PrimaryButton>
+        <PrimaryButton onClick={() => onSimulate(amount)}>Simular pago de @{QR_PAYER}</PrimaryButton>
       </div>
     </div>
   )
@@ -2821,7 +2474,7 @@ function ProfileSheet({ onReset }: { onReset: () => void }) {
     { label: 'Teléfono', value: '+58 414 •••• 101' },
     { label: 'PIN transaccional', value: 'Activo · 6 dígitos' },
     { label: 'Visibilidad del muro', value: 'Amigos (por defecto)' },
-    { label: 'Retiros sin Supervisor', value: `Hasta ${formatMoney(SUPERVISOR_THRESHOLD_MINOR.USD, 'USD', true)}` },
+    { label: 'Aprobación simple', value: `Hasta ${formatMoney(FOUR_EYES_THRESHOLD_MINOR, true)}` },
   ]
   return (
     <div>
@@ -2829,16 +2482,16 @@ function ProfileSheet({ onReset }: { onReset: () => void }) {
         <Avatar username={USER.username} size="lg" tone="light" />
         <div>
           <p className="text-base font-bold">{USER.name}</p>
-          <p className="text-[12px] text-zinc-500">@{USER.username}</p>
-          <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-zinc-100 px-2 py-0.5 text-[10px] font-semibold">
+          <p className="text-[12px] text-zinc-600">@{USER.username}</p>
+          <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold">
             <BadgeCheck className="h-3 w-3" /> Identidad verificada
           </span>
         </div>
       </div>
-      <dl className="mt-5 divide-y divide-zinc-100 rounded-2xl border border-zinc-200 px-4">
+      <dl className="mt-5 divide-y divide-zinc-200 rounded-2xl border border-zinc-200 px-4">
         {rows.map((row) => (
           <div key={row.label} className="flex items-center justify-between py-3 text-[13px]">
-            <dt className="text-zinc-500">{row.label}</dt>
+            <dt className="text-zinc-600">{row.label}</dt>
             <dd className="font-semibold">{row.value}</dd>
           </div>
         ))}
@@ -2846,7 +2499,7 @@ function ProfileSheet({ onReset }: { onReset: () => void }) {
       <button
         type="button"
         onClick={onReset}
-        className="mt-5 flex w-full items-center justify-center gap-2 rounded-full border border-zinc-300 py-3.5 text-[14px] font-semibold transition hover:bg-zinc-100 active:scale-[0.98]"
+        className="mt-5 flex w-full items-center justify-center gap-2 rounded-full border border-zinc-300 py-3.5 text-[14px] font-semibold transition hover:bg-white active:scale-[0.98]"
       >
         <RotateCcw className="h-4 w-4" /> Reiniciar demo
       </button>

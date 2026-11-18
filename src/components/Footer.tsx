@@ -1,16 +1,15 @@
 const CURRENT_YEAR = new Date().getFullYear()
 
 const phases = [
-  { label: 'Fase 0', title: 'Landing & Pitch', status: 'current' as const },
-  { label: 'Fase 1', title: 'Backend Core & Ledger', status: 'upcoming' as const },
-  { label: 'Fase 2', title: 'Auth, P2P & Admin', status: 'upcoming' as const },
-  { label: 'Fase 3', title: 'Frontend PWA', status: 'upcoming' as const },
-  { label: 'Fase 4', title: 'Beta Cerrada', status: 'upcoming' as const },
+  { label: 'Hoy', title: 'Demo interactiva', status: 'current' as const },
+  { label: 'Próximo', title: 'Pagos P2P en Bs', status: 'upcoming' as const },
+  { label: 'Luego', title: 'Beta cerrada', status: 'upcoming' as const },
+  { label: 'Después', title: 'Comercios y bancos', status: 'upcoming' as const },
 ]
 
 export default function Footer() {
   return (
-    <footer className="py-16 relative bg-navy-950/60">
+    <footer className="py-16 relative bg-obsidian-950/60">
       {/* Divider */}
       <div className="absolute top-0 left-1/2 -translate-x-1/2 w-2/3 h-px bg-gradient-to-r from-transparent via-white/10 to-transparent" />
 
@@ -18,7 +17,7 @@ export default function Footer() {
         {/* Roadmap */}
         <div className="mb-16">
           <p className="text-center text-sm font-semibold text-cloud-400 uppercase tracking-wider mb-8">
-            Roadmap del Proyecto
+            Hoja de ruta
           </p>
           <div className="flex flex-wrap items-center justify-center gap-3">
             {phases.map((phase, i) => (
@@ -46,7 +45,7 @@ export default function Footer() {
           {/* Logo */}
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-lg bg-sun-500 flex items-center justify-center shadow-lg shadow-sun-500/20">
-              <span className="text-base font-extrabold text-navy-900 leading-none">V</span>
+              <span className="text-base font-extrabold text-obsidian-900 leading-none">V</span>
             </div>
             <span className="text-lg font-bold tracking-tight text-cloud-100">
               Vai<span className="text-sun-500">vén</span>
@@ -60,7 +59,7 @@ export default function Footer() {
               <span className="relative inline-flex rounded-full h-2 w-2 bg-sun-500" />
             </span>
             <span className="text-xs text-cloud-400">
-              Fase 0: Pre-Desarrollo — Construyendo el futuro de los pagos en Venezuela
+              En construcción — La red social de pagos de Venezuela
             </span>
           </div>
 

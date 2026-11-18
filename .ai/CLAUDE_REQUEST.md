@@ -4,48 +4,26 @@
 
 ---
 
-## Auditoría Activa: Refactorización Bimodal en `PhoneSimulator.tsx` — Calculadora BCV ↔ Dividir Cuenta (Fase 0 · ADR #8)
+## Auditoría Activa: Demo y landing solo en Bs + paleta Obsidian + `schema.prisma` (ADR #15–#18)
 
 ```
-Actúa como un Auditor Senior de Ingeniería Frontend Fintech (React 19 + TypeScript estricto + Tailwind CSS v4) y Arquitecto de Producto. Revisa la refactorización bimodal aplicada a `PhoneSimulator.tsx` para la landing page de "Vaivén" (billetera dual P2P USD/Bs en Venezuela).
+Actúa como Auditor Senior de Código Fintech (React 19 + TypeScript estricto + Tailwind v4 + Prisma 6/PostgreSQL). Revisa los cambios recientes de "Vaivén", una PWA de pagos P2P sociales para Venezuela.
 
-CONTEXTO DEL CAMBIO (ADR #8):
-1. **Eliminación completa de la conversión interna de divisas:**
-   - Vaivén no prestará servicio de cambio interno de divisas. Se eliminó todo el estado y flujo de conversión de saldos, conservando intacto el header superior de tarjetas duales (`Dólares` / `Bolívares`) en `WalletScreen`.
-2. **Nueva Vista Bimodal Interactiva (`WalletScreen`):**
-   - Segmented Control tipo iOS (`bimodalTab`: `'calculadora' | 'split'`) con iconos `ArrowLeftRight` (`Calculadora`) y `Users` (`Dividir Cuenta`).
-   - **Tab 1 — `calculadora` (Calculadora de Referencia BCV):**
-     - Botón circular central con icono `ArrowUpDown` para alternar la moneda activa (`USD ↔ Bs`).
-     - Píldoras de atajo: `$10, $20, $50, Máx` (en USD) o `Bs. 100, Bs. 500, Bs. 1.000, Máx` (en Bs).
-     - Tarjeta inferior con título `"Equivale a"` y conversión informativa en tiempo real a tasa BCV (`1 USD = Bs. 236,45`), comisión `"Gratis (Informativa)"`.
-     - Botón de acción en Yellow Sun (`bg-sun-500 text-navy-900`): **`Usar este monto`**, que precarga el monto en la vista de envío P2P (`SendScreen`).
-   - **Tab 2 — `split` (Dividir Cuenta / Split Bill):**
-     - Estado `splitCount` con píldoras **`Entre 2`**, **`Entre 3`**, **`Entre 4`** y **`Personalizado`** (stepper interactivo).
-     - Botón circular central con icono `Divide`.
-     - Tarjeta inferior `"Monto por persona"` calculada en céntimos enteros (`Math.floor(amountMinor / splitCount)`).
-     - Botón de acción en Yellow Sun: **`Solicitar a amigos`**, que ejecuta un estado de carga de `600ms`, crea la solicitud P2P en *Mis Movimientos* y muestra la alerta `"Solicitudes P2P enviadas con éxito"`.
+CONTEXTO:
+- El MVP es SOLO en Bolívares (PRD RN-01). La landing y la demo no deben mencionar USD, dólares, USDT ni billetera dual.
+- Reglas de negocio: el saldo nunca se edita a mano (el ledger es la fuente de verdad; `Account.balanceMinor` lo escribe solo ledger-service y tiene CHECK >= 0); asientos inmutables; el muro NUNCA muestra monto ni moneda; idempotencyKey obligatoria; regla de 4 ojos para recargas y retiros > $50 a tasa BCV (en la demo: Bs. 11.822,50).
+- Paleta oficial (ADR #15): Obsidian Black #09090B, Cool White #F3F4F6, Yellow Sun #FFC01A. Texto ≥ 4,5:1.
 
 ARCHIVOS A REVISAR:
-[Pegar aquí: src/components/PhoneSimulator.tsx, src/index.css]
+[Pegar: src/components/PhoneSimulator.tsx, Hero.tsx, Features.tsx, Security.tsx, Footer.tsx, src/index.css, backend/prisma/schema.prisma, backend/prisma/constraints.sql, .ai/PRD.md, .ai/ARCHITECTURE.md]
 
 REVISA ESPECÍFICAMENTE:
+1. Restos de multimoneda: ¿queda alguna mención visible o lógica de USD/USDT/dual? ¿`CurrencyCode = 'BS'` deja ramas muertas?
+2. Mini-ledger de la demo: saldo derivado, rechazo de saldo negativo, idempotencia por clave repetida, reserva de retiros, liquidación idempotente de pendientes (settleActivity) y regla de 4 ojos en recargas y retiros.
+3. Muro social: ¿algún camino (incluidos Split Bill y Cobro QR) filtra monto o moneda?
+4. Contraste y accesibilidad: texto por debajo de 4,5:1 (zinc-500 en cualquier fondo, zinc-400 sobre claro), roles ARIA de tabs y diálogos, foco visible.
+5. schema.prisma + constraints.sql: ¿el CHECK `kind <> 'USER' OR balanceMinor >= 0` cubre todos los casos? ¿Los triggers append-only impiden UPDATE/DELETE en LedgerEntry y AuditLog? ¿`@@unique([userId, currency])` con userId nulo para cuentas de sistema se comporta como se espera en PostgreSQL? ¿Faltan índices para la bandeja FIFO o la conciliación? ¿`FundingApproval` impide que el mismo operador apruebe dos veces?
+6. Cumplimiento de PRD.md y ARCHITECTURE.md: señala divergencias (p. ej. Split Bill y Cobro QR en la demo, que el PRD deja fuera del MVP).
 
-1. **Eliminación de Conversión Interna y Reglas de Negocio (`ARCHITECTURE.md`):**
-   - ¿Queda algún rastro de asientos contables de conversión interna de divisas que alteren los saldos de `LedgerEntry[]`?
-   - ¿Se mantienen las 7 reglas inquebrantables (saldos derivados de `LedgerEntry[]`, montos en céntimos enteros sin floats, prohibición de saldos negativos, muro social sin montos ni moneda, `idempotencyKey` obligatoria, regla de 4 ojos en retiros y rechazo de referencias bancarias duplicadas)?
-
-2. **Exactitud Aritmética y Casos Borde en la Vista Bimodal:**
-   - ¿Qué ocurre en `split` si el monto es `0`, muy pequeño (ej. `$0.01` entre 4) o si el usuario alterna entre píldoras (`Entre 2/3/4` y `Personalizado`) o cambia de moneda en las tarjetas superiores?
-   - ¿El botón `Usar este monto` transfiere sin pérdida de precisión el monto en céntimos hacia `SendScreen`?
-
-3. **UI/UX, Contraste y Concurrencia:**
-   - ¿El botón CTA Yellow Sun (`bg-sun-500`) utiliza texto oscuro (`text-navy-900`) cumpliendo el contraste WCAG AAA?
-   - ¿Están protegidos los timers de `600ms` con `useSafeTimeouts` y `bankRef` frente a clics repetidos o desmontaje del componente?
-
-FORMATO DE RESPUESTA:
-Para cada hallazgo, indica:
-- 🔴 Crítico / 🟡 Medio / 🟢 Sugerencia
-- Función y línea aproximada
-- Explicación técnica del problema o caso borde
-- Solución accionable con el bloque de código exacto de reemplazo.
+FORMATO: 🔴 Crítico / 🟡 Medio / 🟢 Sugerencia — Archivo:Línea — Problema — Solución concreta (con código cuando sea posible).
 ```

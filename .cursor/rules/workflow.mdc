@@ -8,9 +8,10 @@ alwaysApply: true
 
 ## Al iniciar cualquier tarea
 
-1. **Lee** `.ai/ARCHITECTURE.md` completo — contiene stack, schema, reglas de negocio y convenciones.
-2. **Lee** `.ai/HANDOFF.md` — contiene el estado actual del proyecto, qué está hecho, qué está en progreso y qué sigue.
-3. **Lee** `GEMINI.md` si necesitas referencia rápida de las reglas maestras.
+1. **Lee** `.ai/PRD.md` — requisitos de producto del MVP (fuente de verdad de negocio).
+2. **Lee** `.ai/ARCHITECTURE.md` completo — contiene stack, schema, reglas de negocio y convenciones.
+3. **Lee** `.ai/HANDOFF.md` — contiene el estado actual del proyecto, qué está hecho, qué está en progreso y qué sigue.
+4. **Lee** `GEMINI.md` si necesitas referencia rápida de las reglas maestras.
 
 ## Durante el desarrollo
 
@@ -18,7 +19,8 @@ alwaysApply: true
 - Naming: `camelCase` funciones/vars, `PascalCase` tipos/componentes, `UPPER_SNAKE_CASE` constantes.
 - Montos financieros → **enteros en unidad mínima** (céntimos). Nunca `float`.
 - Cada operación que mueva dinero → **idempotente** con `idempotencyKey`.
-- El saldo **se deriva** de la suma de `LedgerEntry`, nunca se edita directamente.
+- El saldo nunca se edita a mano: `LedgerEntry` es la fuente de verdad y `balanceMinor` solo lo escribe `ledger-service` en la misma transacción.
+- MVP solo en Bs (USD solo como referencia BCV).
 - El muro social **NUNCA** muestra montos ni moneda.
 - TypeScript estricto: no `any`, no `@ts-ignore`.
 - Validar entradas (zod), manejar errores explícitamente.

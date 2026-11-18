@@ -49,7 +49,7 @@ const items: SecurityItem[] = [
     icon: <ShieldCheck className="w-5 h-5" />,
     title: 'Regla de Cuatro Ojos',
     description:
-      'Retiros que superan cierto umbral requieren aprobación de un Supervisor. Doble validación para operaciones sensibles.',
+      'Las recargas y retiros por encima de un límite necesitan la aprobación de dos operadores distintos.',
   },
 ]
 
@@ -86,14 +86,13 @@ export default function Security() {
                 </div>
                 <div>
                   <p className="text-sm font-bold text-cloud-100">Blindaje Social</p>
-                  <p className="text-[11px] text-sun-300">Regla #1 del PRD</p>
+                  <p className="text-[11px] text-sun-300">Privacidad por diseño</p>
                 </div>
               </div>
               <p className="text-xs text-cloud-300 leading-relaxed">
-                El muro social está detrás de un <span className="text-sun-500 font-medium">feature flag</span> independiente. 
-                Si se detecta riesgo, se desactiva sin afectar los pagos. La visibilidad por defecto
-                es "Solo amigos" y una transacción publicada solo puede hacerse
-                <span className="text-cloud-100 font-medium"> más privada</span>, nunca más pública.
+                El muro solo muestra quién le pagó a quién y la nota: <span className="text-sun-500 font-medium">nunca el monto</span>.
+                Por defecto lo ven solo sus amigos en común, y cualquier pago puede marcarse como
+                <span className="text-cloud-100 font-medium"> privado</span> antes de confirmarlo.
               </p>
             </div>
           </div>
@@ -103,7 +102,7 @@ export default function Security() {
             {items.map((item, i) => (
               <div
                 key={i}
-                className="group p-5 surface hover:bg-navy-800 transition-all duration-300 hover:border-sun-500/20"
+                className="group p-5 surface hover:bg-obsidian-800 transition-all duration-300 hover:border-sun-500/20"
               >
                 <div className="w-10 h-10 rounded-xl bg-sun-500/10 text-sun-500 flex items-center justify-center mb-3 group-hover:bg-sun-500/20 transition-colors">
                   {item.icon}

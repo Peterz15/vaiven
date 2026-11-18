@@ -2,21 +2,21 @@
 @import "tailwindcss";
 
 @theme {
-  /* ── Marca: Midnight Navy (base) ── */
-  --color-navy-950: #0B1120;   /* fondo del teléfono, footer */
-  --color-navy-900: #111827;   /* ★ Midnight Navy — fondo principal */
-  --color-navy-800: #1F2937;   /* superficies / tarjetas */
-  --color-navy-700: #374151;   /* bordes, divisores */
-  --color-navy-600: #4B5563;   /* hover de superficies */
+  /* ── Marca: Obsidian Black (base) — ADR #15 ── */
+  --color-obsidian-950: #040405;   /* footer, overlays */
+  --color-obsidian-900: #09090B;   /* ★ Obsidian Black — fondo principal (landing + demo) */
+  --color-obsidian-800: #18181B;   /* superficies / tarjetas */
+  --color-obsidian-700: #27272A;   /* bordes, divisores */
+  --color-obsidian-600: #3F3F46;   /* hover de superficies */
 
   /* ── Marca: Cool White (soporte) ── */
   --color-cloud-50:  #F9FAFB;
   --color-cloud-100: #F3F4F6;  /* ★ Cool White — texto principal / tarjetas claras */
   --color-cloud-300: #D1D5DB;  /* texto en tarjetas */
-  --color-cloud-400: #9CA3AF;  /* texto secundario (mín. permitido sobre navy, 7.0:1) */
+  --color-cloud-400: #9CA3AF;  /* texto secundario (mín. permitido sobre obsidian, 7.8:1) */
 
   /* ── Marca: Yellow Sun (acento) ── */
-  --color-sun-300: #FFD866;    /* hover suave / texto sobre navy */
+  --color-sun-300: #FFD866;    /* hover suave / outline de foco */
   --color-sun-400: #FFCB3D;    /* hover del CTA */
   --color-sun-500: #FFC01A;    /* ★ Yellow Sun — CTA, highlights */
   --color-sun-600: #E6A800;    /* pressed */
@@ -34,16 +34,16 @@ html {
 }
 
 body {
-  @apply bg-navy-900 text-cloud-100 antialiased font-sans;
+  @apply bg-obsidian-900 text-cloud-100 antialiased font-sans;
 }
 
 /* ── Superficies ──────────────────────────────────── */
 .surface {
-  @apply bg-navy-800/70 border border-white/[0.08] rounded-2xl;
+  @apply bg-obsidian-800/70 border border-white/[0.08] rounded-2xl;
 }
 
 .surface-raised {
-  @apply bg-navy-800 border border-white/[0.12] rounded-2xl shadow-lg shadow-black/30;
+  @apply bg-obsidian-800 border border-white/[0.12] rounded-2xl shadow-lg shadow-black/30;
 }
 
 .surface-sun {
@@ -53,7 +53,7 @@ body {
 /* ── Botones ──────────────────────────────────────── */
 .btn-primary {
   @apply inline-flex items-center justify-center gap-2 rounded-full px-7 py-3.5
-         bg-sun-500 text-navy-900 font-bold text-sm
+         bg-sun-500 text-obsidian-900 font-bold text-sm
          hover:bg-sun-400 active:bg-sun-600 active:scale-[0.97] transition
          shadow-lg shadow-sun-500/20
          focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-300;
@@ -75,7 +75,7 @@ body {
   @apply text-sun-500;
 }
 
-/* ── Phone simulator (Monochrome Edition — ADR #7) ── */
+/* ── Phone simulator (Obsidian Edition — ADR #15/#16) ── */
 .vv-no-scrollbar {
   scrollbar-width: none;
 }

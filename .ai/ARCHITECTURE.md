@@ -1,15 +1,19 @@
 # Arquitectura de Vaivén — Documento Maestro
 
-> **Última actualización:** 2026-11-17 — Vista Bimodal en Simulador: Calculadora BCV ↔ Dividir Cuenta (ADR #8)
+> **Última actualización:** 2026-11-17 — Alineado con el PRD (ADR #6–#14), paleta oficial Obsidian (ADR #15), demo solo en Bs (ADR #16–#17) y `schema.prisma` creado (ADR #18)
 > **Responsable:** Equipo Vaivén (4 desarrolladores)
+>
+> **Jerarquía de fuentes:** en reglas de producto y de negocio manda el **PRD**. Este documento traduce el PRD a decisiones técnicas (stack, schema, constraints). Si encuentras una contradicción entre ambos, el PRD gana: corrige este archivo y registra el cambio en un ADR (§8).
 
 ---
 
 ## 1. Visión del Producto
 
-**Lema:** *"Pago Móvil, pero con dólares y con tus amigos."*
+Vaivén redefine los pagos entre amigos en Venezuela al fusionar transferencias P2P gratuitas e instantáneas con un feed social interactivo, creando una experiencia financiera fluida, segura y con privacidad absoluta de los montos.
 
-**Problema:** En Venezuela, el Pago Móvil tradicional mueve Bolívares entre bancos pero no permite resguardar ni transferir dólares digitales de forma simple y social. Vaivén ofrece una billetera cerrada (*closed-loop*) donde los usuarios manejan ambos saldos y se envían dinero al instante por `@usuario` con **0% de comisión P2P**.
+**MVP (Fase 1):** billetera cerrada (*closed-loop*) en **Bolívares (Bs)**. Los usuarios se envían dinero al instante por `@usuario` con **0% de comisión P2P**. Recargan y retiran por Pago Móvil, con validación manual de operadores. El equivalente en USD se muestra **solo como referencia**, a la tasa oficial del BCV.
+
+**Lema actual de la landing:** *"Pago Móvil, pero al instante y con tus amigos."* (sustituye al anterior, que mencionaba dólares). La landing y la demo no mencionan USD, dólares ni billetera dual.
 
 ---
 
@@ -17,11 +21,13 @@
 
 | Capa | Tecnología | Notas |
 |---|---|---|
-| **Frontend (PWA)** | React 19 + TypeScript 7 + Vite 8 + Tailwind CSS v4 + Lucide Icons | Optimizado para redes móviles lentas. Service Worker nunca cachea datos financieros. Preparado para Capacitor (`.apk`/`.aab`/iOS) en fases futuras. |
-| **Backend (API)** | Node.js + Express + TypeScript | Monolito modular por dominios: Auth/KYC, Pagos, Ledger, Recargas/Retiros, Muro Social, Notificaciones. |
-| **Base de Datos** | PostgreSQL + Prisma ORM | Transacciones serializables, bloqueos de fila (`SELECT ... FOR UPDATE`). |
+| **Frontend (PWA)** | React 19 + TypeScript 7 + Vite 8 + Tailwind CSS v4 + Lucide Icons | Optimizado para redes móviles lentas. Genera la `Idempotency-Key` (UUID) de cada envío. Notificaciones push. El Service Worker nunca cachea datos financieros. Preparado para Capacitor (`.apk`/`.aab`/iOS) en fases futuras. |
+| **Backend (API)** | Node.js + Express + TypeScript | Monolito modular por dominios: Auth/KYC, Pagos, Ledger, Fondeo (recargas/retiros), Muro Social, Notificaciones, Backoffice. |
+| **Base de Datos** | PostgreSQL + Prisma ORM | Operaciones atómicas con `prisma.$transaction`, bloqueo de fila (`SELECT … FOR UPDATE`) y restricciones `CHECK`/`UNIQUE` en la base de datos. |
 | **Validación** | Zod | Todas las entradas del usuario se validan con schemas Zod. |
-| **Auth (Fase 2)** | OTP por teléfono + PIN transaccional 6 dígitos (bcrypt/argon2) | |
+| **Auth** | OTP de 6 dígitos por SMS/WhatsApp + PIN transaccional de 6 dígitos | Usuarios finales **sin contraseña**. PIN y credenciales del backoffice hasheados con **Argon2id** (salt único). |
+| **Cifrado** | TLS 1.3 en tránsito. Cifrado a nivel de columna en reposo. | Cédula y teléfono cifrados (`pgcrypto` o cifrado en la aplicación) + *blind index* (HMAC) para poder buscarlos. |
+| **Logs** | Pino | Logs estructurados en JSON. La auditoría de negocio va en la tabla `AuditLog`. |
 
 ### Convenciones de Código
 
@@ -29,11 +35,11 @@
 |---|---|
 | Variables / funciones | `camelCase` → `calculateBalance`, `userId` |
 | Tipos / Interfaces / Componentes React | `PascalCase` → `LedgerEntry`, `WalletScreen` |
-| Constantes / Enums | `UPPER_SNAKE_CASE` → `MAX_WITHDRAWAL_AMOUNT`, `TransactionType.P2P_TRANSFER` |
-| Archivos TS/JS | `kebab-case.ts` → `ledger-service.ts`, `rate-quote.ts` |
+| Constantes / Enums | `UPPER_SNAKE_CASE` → `FOUR_EYES_THRESHOLD_USD_MINOR`, `TransactionType.P2P_TRANSFER` |
+| Archivos TS/JS | `kebab-case.ts` → `ledger-service.ts`, `bcv-rate.ts` |
 | Archivos React | `PascalCase.tsx` → `PhoneSimulator.tsx`, `Hero.tsx` |
 | Idioma del código | Inglés (español solo en strings visibles al usuario) |
-| Montos financieros | Enteros en unidad mínima (céntimos). `1450_00` = Bs 1,450.00 |
+| Montos financieros | Enteros en unidad mínima (céntimos). `1450_00` = Bs 1.450,00 |
 
 ---
 
@@ -43,8 +49,11 @@
 vaiven-prototipo/
 ├── GEMINI.md                          ← Reglas maestras para agentes AI
 ├── .ai/
+│   ├── PRD.md                         ← Requisitos de producto (fuente de verdad de negocio)
+│   ├── PRD_QA_BASE.md                 ← Q&A de los cofundadores revisado (origen del PRD)
 │   ├── ARCHITECTURE.md                ← ESTE ARCHIVO
 │   ├── HANDOFF.md                     ← Estado y relevo entre sesiones
+│   ├── AUDIT_LANDING_DEMO.md          ← Auditoría de la landing y la demo
 │   └── CLAUDE_REQUEST.md              ← Prompts de auditoría
 ├── .cursor/
 │   └── rules/
@@ -55,8 +64,15 @@ vaiven-prototipo/
 ├── vite.config.ts
 ├── package.json
 ├── tsconfig.json / tsconfig.app.json / tsconfig.node.json
+├── .claude/launch.json               ← Dev server para previsualizar (npm run dev)
+├── backend/
+│   ├── .env.example                   ← DATABASE_URL de ejemplo
+│   └── prisma/
+│       ├── schema.prisma              ← ⭐ Schema del MVP (§5), validado con `prisma validate`
+│       └── constraints.sql            ← CHECK + triggers de inmutabilidad (se pegan en la 1.ª migración)
 ├── public/
-│   └── favicon.svg
+│   ├── favicon.svg
+│   └── _redirects                     ← Redirect de vaiven-11y.pages.dev → vaiven.io (Cloudflare Pages)
 └── src/
     ├── main.tsx
     ├── App.tsx
@@ -70,6 +86,8 @@ vaiven-prototipo/
         └── Footer.tsx
 ```
 
+**Hosting actual:** Cloudflare Pages. Dominio de producción: `vaiven.io`.
+
 ### Estructura futura (a partir de Fase 1)
 
 ```
@@ -79,6 +97,7 @@ vaiven-prototipo/
 │   │   ├── features/
 │   │   │   ├── wallet/
 │   │   │   ├── send/
+│   │   │   ├── funding/               ← Recargas y retiros
 │   │   │   ├── social-wall/
 │   │   │   └── auth/
 │   │   ├── shared/
@@ -87,9 +106,12 @@ vaiven-prototipo/
 │   │   │   └── utils/
 │   │   └── ...
 │   └── ...
+├── backoffice/                        ← Panel de operadores (puede vivir dentro de frontend/ como ruta protegida)
 ├── backend/
 │   ├── prisma/
-│   │   └── schema.prisma
+│   │   ├── schema.prisma              ← Ya existe (ADR #18)
+│   │   ├── constraints.sql            ← Ya existe
+│   │   └── migrations/                ← Se generan en Sprint 1 e incluyen constraints.sql
 │   └── src/
 │       ├── modules/
 │       │   ├── auth/
@@ -97,6 +119,7 @@ vaiven-prototipo/
 │       │   ├── payments/
 │       │   ├── ledger/
 │       │   ├── funding/
+│       │   ├── rates/                 ← Tasa BCV de referencia
 │       │   ├── social/
 │       │   └── admin/
 │       ├── shared/
@@ -109,117 +132,140 @@ vaiven-prototipo/
 
 ---
 
-## 4. Identidad Visual — Paleta de Colores Oficial
+## 4. Identidad Visual — Paleta Oficial (ADR #15)
+
+Aprobada por los fundadores el 2026-11-17: **Obsidian Black + Cool White + Yellow Sun**, aplicada en toda la landing y en la demo. Los tokens viven en `src/index.css` (`@theme`).
 
 | Token CSS (Tailwind @theme) | Hex | Uso |
 |---|---|---|
-| `--color-navy-950` | `#0B1120` | Fondo del teléfono, footer |
-| `--color-navy-900` | `#111827` | **★ Midnight Navy — Fondo principal de la app** |
-| `--color-navy-800` | `#1F2937` | Superficies elevadas / tarjetas |
-| `--color-navy-700` | `#374151` | Bordes, divisores |
-| `--color-navy-600` | `#4B5563` | Hover de superficies |
+| `--color-obsidian-950` | `#040405` | Footer, overlays |
+| `--color-obsidian-900` | `#09090B` | **★ Obsidian Black — fondo principal (landing + teléfono)** |
+| `--color-obsidian-800` | `#18181B` | Superficies elevadas / tarjetas oscuras |
+| `--color-obsidian-700` | `#27272A` | Bordes, divisores |
+| `--color-obsidian-600` | `#3F3F46` | Hover de superficies |
 | `--color-cloud-50` | `#F9FAFB` | Superficies claras |
-| `--color-cloud-100` | `#F3F4F6` | **★ Cool White — Texto principal / tarjetas claras** |
+| `--color-cloud-100` | `#F3F4F6` | **★ Cool White — texto principal sobre oscuro y hojas claras del teléfono** |
 | `--color-cloud-300` | `#D1D5DB` | Texto en tarjetas |
-| `--color-cloud-400` | `#9CA3AF` | Texto secundario (mínimo permitido sobre navy, 7.0:1 WCAG AAA) |
-| `--color-sun-300` | `#FFD866` | Hover suave / outline de foco |
-| `--color-sun-400` | `#FFCB3D` | Hover del CTA primario |
-| `--color-sun-500` | `#FFC01A` | **★ Yellow Sun — CTAs principales, highlights, @usuario** |
-| `--color-sun-600` | `#E6A800` | Estado pressed del CTA |
+| `--color-cloud-400` | `#9CA3AF` | Texto secundario (7,8:1 sobre Obsidian) |
+| `--color-sun-300` | `#FFD866` | Outline de foco |
+| `--color-sun-400` | `#FFCB3D` | Hover del CTA |
+| `--color-sun-500` | `#FFC01A` | **★ Yellow Sun — CTAs, highlights, @usuario** |
+| `--color-sun-600` | `#E6A800` | Pressed del CTA |
 | `--color-success` | `#34D399` | Semántico: créditos / éxito |
-| `--color-danger` | `#F87171` | Semántico: débitos / error |
+| `--color-danger` | `#F87171` | Semántico: error |
 
-### Superficies y Utilidades de UI
+**Reglas de uso**
 
-- **Surface:** `bg-navy-800/70 border border-white/[0.08] rounded-2xl` (clase `.surface`)
-- **Surface Raised:** `bg-navy-800 border border-white/[0.12] rounded-2xl shadow-lg shadow-black/30` (clase `.surface-raised`)
-- **Surface Sun:** `bg-sun-500/[0.08] border border-sun-500/25 rounded-2xl` (clase `.surface-sun`)
-- **Botón Primario:** `bg-sun-500 text-navy-900 font-bold hover:bg-sun-400` (clase `.btn-primary`)
-- **Botón Secundario:** `border border-cloud-100/20 text-cloud-100 hover:bg-white/[0.06]` (clase `.btn-secondary`)
+- Yellow Sun es escaso: 1 CTA primario por vista, `@usuario` y highlights. Texto sobre amarillo siempre en Obsidian (12:1); **nunca** texto blanco sobre amarillo (1,5:1).
+- Neutrales: la escala `zinc` de Tailwind es la familia de Obsidian (`zinc-950` = `#09090B`) y se usa para grises intermedios.
+- Contraste mínimo 4,5:1 para texto: sobre Obsidian usar `zinc-400`/`cloud-400` o más claro; sobre Cool White usar `zinc-600` o más oscuro. **`zinc-500` no pasa en ninguno de los dos fondos.**
+- Las monedas no se distinguen por color (solo hay Bs en el MVP).
 
-### Estética del Simulador Interactivo (`PhoneSimulator.tsx` — Monochrome Edition)
+### Superficies y utilidades
 
-Para lograr diferenciación visual y protagonismo del producto dentro de la landing page (sin usar azul corporativo), el simulador del teléfono opera bajo una estética **Monocromática de Alto Contraste (Obsidian Black & Pure White)**:
+- `.surface` · `.surface-raised` · `.surface-sun` · `.btn-primary` (Yellow Sun + texto Obsidian) · `.btn-secondary` · `.text-muted` · `.text-highlight`.
 
-- **Obsidian Black (`#09090B`)** + superficies elevadas `#18181B` / bordes `zinc-800` para el header del Home, envío P2P, comprobante digital y header fijo de Billetera Dual.
-- **Pure White (`#FFFFFF`, `rounded-t-[32px]`)** para la hoja inferior de acciones rápidas, actividad reciente / muro social, herramienta bimodal (Calculadora de Referencia BCV ↔ Dividir Cuenta) y bottom sheets.
-- **Yellow Sun (`#FFC01A`, `bg-sun-500 text-navy-900`)** para el CTA principal de la vista bimodal (`Usar este monto` / `Solicitar a amigos`).
-- **Acento semántico puntual:** Verde esmeralda `#10B981` exclusivamente para montos acreditados positivos (`+$XX.XX`) en *Mis Movimientos*, y rojo (`red-400`/`red-500`) para alertas de saldo insuficiente o likes en el muro.
-- **Sin conversión interna de divisas:** El simulador no ejecuta swaps internos de saldo; la vista de Billetera Dual ofrece una **Calculadora de Referencia BCV** informativa (que permite llevar el monto calculado al flujo de envío P2P) y la herramienta **Dividir Cuenta (Split Bill)** con envío de solicitudes P2P.
-- **Mini-Ledger en memoria:** El estado del simulador cumple las 7 reglas de negocio de Vaivén (saldos derivados de `LedgerEntry[]` en céntimos enteros, `idempotencyKey` en cada operación, rechazo de referencias bancarias duplicadas, reserva inmediata en retiros con umbral de Supervisor de 4 ojos, y `WallPost` tipado sin montos ni moneda).
+### Estética del simulador (`PhoneSimulator.tsx` — Obsidian Edition)
+
+- Cabeceras, envío P2P, PIN y comprobante en **Obsidian** (`obsidian-900` / `obsidian-800`, bordes `zinc-800`).
+- Hojas inferiores (acciones rápidas, actividad, muro, Dividir Cuenta, bottom sheets) en **Cool White** (`cloud-100`), con tarjetas internas en blanco puro.
+- CTA de *Dividir Cuenta* (`Solicitar a amigos`) en **Yellow Sun**.
+- **Solo Bolívares:** un saldo en Bs, sin selector de moneda, sin calculadora BCV y sin recargas/retiros en USDT. Retiros gratis, sin opción Exprés.
+- **Mini-ledger en memoria:** saldos derivados de `LedgerEntry[]` en céntimos, `idempotencyKey` por operación, rechazo de referencias duplicadas, reserva inmediata de retiros, regla de cuatro ojos para recargas **y** retiros por encima de Bs. 11.822,50 (equivalente demo de $50) y `WallPost` sin montos ni moneda.
 
 ---
 
 ## 5. Schema de Base de Datos (Prisma — Fase 1)
 
-> ⚠️ Este schema se implementará en Fase 1 (Sprint 1). Aquí se documenta el diseño aprobado.
+> ✅ Implementado en [`backend/prisma/schema.prisma`](../backend/prisma/schema.prisma) (validado con `prisma validate`, Prisma 6.19). El bloque de abajo es su copia de referencia: si cambias uno, cambia el otro.
+> Prisma no soporta restricciones `CHECK` ni `UNIQUE` parciales en el schema: se crean con **SQL manual dentro de la migración**. Ese SQL está en [`backend/prisma/constraints.sql`](../backend/prisma/constraints.sql) (copia abajo, en "Constraints en SQL").
 
 ### Tablas Core
 
 ```prisma
 model User {
-  id              String    @id @default(cuid())
-  phone           String    @unique          // E.164 format: +58412...
-  username        String    @unique          // @usuario (lowercase, alphanum + underscore)
-  displayName     String
-  pinHash         String                     // bcrypt/argon2 hash del PIN de 6 dígitos
-  role            UserRole  @default(USER)
-  kycStatus       KycStatus @default(PENDING)
-  isActive        Boolean   @default(true)
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
+  id                String     @id @default(cuid())
+  username          String     @unique // @usuario (lowercase, alphanum + underscore)
+  displayName       String // Se muestra con apellidos ocultos en la búsqueda P2P
+  phoneEncrypted    Bytes // E.164 cifrado (+58412...)
+  phoneHash         String     @unique // Blind index (HMAC) para login y búsqueda interna
+  cedulaEncrypted   Bytes // Cédula cifrada
+  cedulaHash        String     @unique // Blind index — una cédula por usuario
+  pinHash           String // Argon2id del PIN de 6 dígitos
+  pinFailedAttempts Int        @default(0) // Se resetea con un PIN correcto
+  pinLockedUntil    DateTime? // Bloqueo temporal de 15 min tras 3 fallos
+  status            UserStatus @default(ACTIVE) // LOCKED tras 5 fallos → requiere OTP + PIN nuevo
+  role              UserRole   @default(USER)
+  kycLevel          Int        @default(0) // MVP: Nivel 0 (teléfono + cédula + alias)
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
 
-  accounts        Account[]
-  sentTransactions     Transaction[] @relation("sender")
-  receivedTransactions Transaction[] @relation("receiver")
-  fundingRequests FundingRequest[]
-  auditLogs       AuditLog[]
+  accounts             Account[]
+  sentTransactions     Transaction[]     @relation("sender")
+  receivedTransactions Transaction[]     @relation("receiver")
+  fundingRequests      FundingRequest[]
+  fundingApprovals     FundingApproval[]
+  friendshipsA         Friendship[]      @relation("friendA")
+  friendshipsB         Friendship[]      @relation("friendB")
+  auditLogs            AuditLog[]
 }
 
 model Account {
-  id        String    @id @default(cuid())
-  userId    String
-  currency  Currency                         // BS | USD
-  // ⚠️ NO hay campo "balance" — se calcula de LedgerEntry
-  isActive  Boolean   @default(true)
-  createdAt DateTime  @default(now())
+  id           String      @id @default(cuid())
+  userId       String? // null para cuentas de sistema
+  kind         AccountKind @default(USER)
+  currency     Currency    @default(BS)
+  balanceMinor BigInt      @default(0) // Saldo MATERIALIZADO. Ver reglas §5 y §6.B.
+  // CHECK (balance_minor >= 0) solo en cuentas USER (SQL manual).
+  // Lo modifica EXCLUSIVAMENTE ledger-service, en la misma
+  // transacción que inserta los LedgerEntry.
+  isActive     Boolean     @default(true)
+  createdAt    DateTime    @default(now())
 
-  user          User          @relation(fields: [userId], references: [id])
+  user          User?         @relation(fields: [userId], references: [id])
   debitEntries  LedgerEntry[] @relation("debitAccount")
   creditEntries LedgerEntry[] @relation("creditAccount")
 
   @@unique([userId, currency])
+  @@index([kind, currency])
 }
 
 model Transaction {
-  id              String            @id @default(cuid())
-  idempotencyKey  String            @unique     // Clave de idempotencia obligatoria
-  type            TransactionType               // P2P_TRANSFER | CONVERSION | DEPOSIT | WITHDRAWAL
-  status          TransactionStatus @default(PENDING)
-  senderId        String?
-  receiverId      String?
-  currency        Currency?                     // Moneda principal de la transacción
-  amountMinor     BigInt                        // Monto en unidad mínima (céntimos)
-  note            String?                       // Nota visible en el muro (sin monto)
-  emoji           String?
-  visibility      Visibility        @default(FRIENDS)
-  metadata        Json?                         // Datos extra (tasa, spread, etc.)
-  createdAt       DateTime          @default(now())
-  completedAt     DateTime?
+  id               String            @id @default(cuid())
+  idempotencyKey   String            @unique // UUID generado por la PWA (header Idempotency-Key)
+  referenceCode    String            @unique // Comprobante visible al usuario, ej. VV-984321
+  type             TransactionType // P2P_TRANSFER | DEPOSIT | WITHDRAWAL_HOLD | WITHDRAWAL_SETTLE | WITHDRAWAL_RELEASE | REVERSAL
+  status           TransactionStatus @default(PENDING)
+  senderId         String?
+  receiverId       String?
+  currency         Currency          @default(BS)
+  amountMinor      BigInt // Monto en céntimos de Bs
+  note             String? // Texto + emoji visible en el muro (sin monto)
+  visibility       Visibility        @default(FRIENDS)
+  fundingRequestId String? // Si la origina una recarga o un retiro
+  reversesId       String?           @unique // Si es un REVERSAL, la transacción que revierte
+  metadata         Json? // Ej. tasa BCV de referencia mostrada
+  createdAt        DateTime          @default(now())
+  completedAt      DateTime?
 
-  sender    User?         @relation("sender", fields: [senderId], references: [id])
-  receiver  User?         @relation("receiver", fields: [receiverId], references: [id])
-  entries   LedgerEntry[]
+  sender         User?           @relation("sender", fields: [senderId], references: [id])
+  receiver       User?           @relation("receiver", fields: [receiverId], references: [id])
+  fundingRequest FundingRequest? @relation(fields: [fundingRequestId], references: [id])
+  entries        LedgerEntry[]
+
+  @@index([senderId, createdAt])
+  @@index([receiverId, createdAt])
 }
 
 model LedgerEntry {
   id              String   @id @default(cuid())
   transactionId   String
-  debitAccountId  String                       // Cuenta que PIERDE dinero
-  creditAccountId String                       // Cuenta que GANA dinero
+  debitAccountId  String // Cuenta que PIERDE dinero
+  creditAccountId String // Cuenta que GANA dinero
   currency        Currency
-  amountMinor     BigInt                       // Siempre positivo
+  amountMinor     BigInt // Siempre positivo (CHECK > 0, SQL manual)
   createdAt       DateTime @default(now())
+  // INMUTABLE: sin UPDATE ni DELETE (trigger o permisos de rol en la BD)
 
   transaction   Transaction @relation(fields: [transactionId], references: [id])
   debitAccount  Account     @relation("debitAccount", fields: [debitAccountId], references: [id])
@@ -230,54 +276,88 @@ model LedgerEntry {
   @@index([transactionId])
 }
 
-model RateQuote {
+model BcvRate {
   id            String   @id @default(cuid())
-  sourceCurrency Currency
-  targetCurrency Currency
-  rateNumerator   BigInt                       // Tasa como fracción entera
-  rateDenominator BigInt
-  spreadBps     Int                            // Spread en basis points
-  expiresAt     DateTime                       // Ventana de congelación
-  usedByTxId    String?  @unique              // Si ya se usó, referencia a Transaction
+  bsPerUsdMinor BigInt // Bs por 1 USD, en céntimos (ej. 52_40 = Bs 52,40)
+  effectiveAt   DateTime @unique // Fecha/hora en que el BCV publicó la tasa
   createdAt     DateTime @default(now())
+  // Solo referencia: equivalencia USD en la UI y umbral de cuatro ojos. NO se usa para convertir saldos.
 }
 
 model FundingRequest {
-  id              String        @id @default(cuid())
-  userId          String
-  type            FundingType                  // DEPOSIT | WITHDRAWAL
-  method          FundingMethod                // PAGO_MOVIL | USDT_TRANSFER
-  status          FundingStatus @default(PENDING)
-  currency        Currency
-  amountMinor     BigInt
-  reference       String?       @unique       // Nro. referencia (rechazar duplicados)
-  proofUrl        String?                      // URL del comprobante
-  withdrawalSpeed WithdrawalSpeed?             // STANDARD | EXPRESS
-  feeBps          Int?                         // Comisión en basis points
-  reviewedBy      String?                      // ID del Operador/Supervisor
-  reviewedAt      DateTime?
-  createdAt       DateTime      @default(now())
+  id                   String           @id @default(cuid())
+  userId               String
+  type                 FundingType // DEPOSIT | WITHDRAWAL
+  method               FundingMethod // PAGO_MOVIL | BANK_TRANSFER
+  status               FundingStatus    @default(PENDING)
+  currency             Currency         @default(BS)
+  amountMinor          BigInt
+  amountUsdRefMinor    BigInt // Equivalente USD a tasa BCV al crear (decide la regla de cuatro ojos)
+  bcvRateId            String // Tasa usada para amountUsdRefMinor
+  requiredApprovals    Int // 1 si ≤ $50, 2 si > $50 (o 1 aprobación de ADMIN)
+  // ── Recargas ──
+  bankCode             String? // Banco emisor
+  transferDate         DateTime?        @db.Date // Fecha del Pago Móvil
+  referenceLast6       String? // Últimos 6 dígitos de la referencia
+  proofUrl             String? // Capture del comprobante
+  // ── Retiros ──
+  destinationEncrypted Bytes? // Cuenta bancaria / datos de Pago Móvil de destino (cifrado)
+  // ── Resolución ──
+  rejectionReason      RejectionReason?
+  resolvedAt           DateTime?
+  createdAt            DateTime         @default(now())
 
-  user User @relation(fields: [userId], references: [id])
+  user         User              @relation(fields: [userId], references: [id])
+  approvals    FundingApproval[]
+  transactions Transaction[]
 
-  @@index([reference])
+  @@unique([bankCode, transferDate, referenceLast6]) // Anti-duplicados de recargas (PRD RN-14)
+  @@index([status, createdAt]) // Bandeja FIFO del backoffice
   @@index([userId, status])
 }
 
+model FundingApproval {
+  id               String   @id @default(cuid())
+  fundingRequestId String
+  operatorId       String // User con rol OPERATOR o ADMIN
+  createdAt        DateTime @default(now())
+
+  fundingRequest FundingRequest @relation(fields: [fundingRequestId], references: [id])
+  operator       User           @relation(fields: [operatorId], references: [id])
+
+  @@unique([fundingRequestId, operatorId]) // Dos aprobaciones deben ser de operadores DISTINTOS
+}
+
+model Friendship {
+  id        String           @id @default(cuid())
+  userAId   String // Siempre userAId < userBId (par canónico)
+  userBId   String
+  status    FriendshipStatus @default(PENDING)
+  createdAt DateTime         @default(now())
+  // ⚠️ El flujo de solicitud/aceptación está pendiente de definición (PRD §9, D-03).
+
+  userA User @relation("friendA", fields: [userAId], references: [id])
+  userB User @relation("friendB", fields: [userBId], references: [id])
+
+  @@unique([userAId, userBId])
+}
+
 model AuditLog {
-  id        String   @id @default(cuid())
-  userId    String?
-  action    String                             // LOGIN, P2P_SEND, WITHDRAWAL_APPROVE, etc.
-  resource  String?                            // Tabla/entidad afectada
+  id         String   @id @default(cuid())
+  actorId    String? // ID del responsable
+  action     String // LOGIN, P2P_SEND, APPROVE_FUNDING, PIN_LOCKED, etc.
+  resource   String? // Tabla/entidad afectada
   resourceId String?
-  metadata  Json?                              // Detalles del evento
-  ip        String?
-  userAgent String?
-  createdAt DateTime @default(now())
+  before     Json? // Estado antes del cambio
+  after      Json? // Estado después del cambio
+  ip         String?
+  userAgent  String?
+  createdAt  DateTime @default(now())
+  // INMUTABLE: sin UPDATE ni DELETE
 
-  user User? @relation(fields: [userId], references: [id])
+  actor User? @relation(fields: [actorId], references: [id])
 
-  @@index([userId])
+  @@index([actorId])
   @@index([action])
   @@index([createdAt])
 }
@@ -287,40 +367,42 @@ model AuditLog {
 enum UserRole {
   USER
   OPERATOR
-  SUPERVISOR
-  ADMIN
+  ADMIN // "Administrador de alto rango": su aprobación sola basta para montos > $50
 }
 
-enum KycStatus {
-  PENDING
-  SUBMITTED
-  APPROVED
-  REJECTED
+enum UserStatus {
+  ACTIVE
+  LOCKED // PIN revocado tras 5 fallos
+}
+
+enum AccountKind {
+  USER
+  SYSTEM_FUNDING // Contrapartida de recargas y retiros (dinero real en el banco de la empresa)
+  SYSTEM_WITHDRAWAL_HOLD // Retiros reservados "En proceso"
 }
 
 enum Currency {
-  BS
-  USD
+  BS // MVP: única moneda con saldo. USD/USDT → Fase 2.
 }
 
 enum TransactionType {
   P2P_TRANSFER
-  CONVERSION
   DEPOSIT
-  WITHDRAWAL
+  WITHDRAWAL_HOLD // Usuario → SYSTEM_WITHDRAWAL_HOLD al solicitar
+  WITHDRAWAL_SETTLE // SYSTEM_WITHDRAWAL_HOLD → SYSTEM_FUNDING al aprobar
+  WITHDRAWAL_RELEASE // SYSTEM_WITHDRAWAL_HOLD → Usuario al rechazar
+  REVERSAL
 }
 
 enum TransactionStatus {
   PENDING
-  PROCESSING
   COMPLETED
   FAILED
   REVERSED
 }
 
 enum Visibility {
-  PUBLIC
-  FRIENDS
+  FRIENDS // Por defecto
   PRIVATE
 }
 
@@ -331,78 +413,135 @@ enum FundingType {
 
 enum FundingMethod {
   PAGO_MOVIL
-  USDT_TRANSFER
   BANK_TRANSFER
 }
 
 enum FundingStatus {
-  PENDING
+  PENDING // "En proceso"
   APPROVED
   REJECTED
-  CANCELLED
 }
 
-enum WithdrawalSpeed {
-  STANDARD
-  EXPRESS
+enum RejectionReason {
+  REFERENCE_NOT_FOUND
+  AMOUNT_MISMATCH
+  INVALID_PROOF
+  DESTINATION_INVALID
+  OTHER
+}
+
+enum FriendshipStatus {
+  PENDING
+  ACCEPTED
 }
 ```
 
-### Reglas de Integridad (constraints en DB)
+> `Friendship`, las cuentas internas (`AccountKind.SYSTEM_*`) y `RejectionReason` fueron **aprobados por los fundadores el 2026-11-17**. El flujo de solicitud/aceptación de amistad sigue pendiente (PRD D-03).
 
-1. **Saldo derivado:** No existe columna `balance`. Se calcula con:
+### Constraints en SQL (migración manual)
+
+```sql
+-- Saldo nunca negativo en cuentas de usuario (PRD RN-08)
+ALTER TABLE "Account"
+  ADD CONSTRAINT account_user_balance_non_negative
+  CHECK (kind <> 'USER' OR "balanceMinor" >= 0);
+
+-- Montos de asientos siempre positivos
+ALTER TABLE "LedgerEntry"
+  ADD CONSTRAINT ledger_amount_positive CHECK ("amountMinor" > 0);
+
+-- Un asiento no puede debitar y acreditar la misma cuenta
+ALTER TABLE "LedgerEntry"
+  ADD CONSTRAINT ledger_distinct_accounts CHECK ("debitAccountId" <> "creditAccountId");
+
+-- Inmutabilidad de LedgerEntry y AuditLog
+CREATE FUNCTION forbid_mutation() RETURNS trigger AS $$
+BEGIN RAISE EXCEPTION '% is append-only', TG_TABLE_NAME; END $$ LANGUAGE plpgsql;
+CREATE TRIGGER ledger_entry_immutable BEFORE UPDATE OR DELETE ON "LedgerEntry"
+  FOR EACH ROW EXECUTE FUNCTION forbid_mutation();
+CREATE TRIGGER audit_log_immutable BEFORE UPDATE OR DELETE ON "AuditLog"
+  FOR EACH ROW EXECUTE FUNCTION forbid_mutation();
+```
+
+### Reglas de Integridad
+
+1. **Fuente de verdad:** el libro mayor (`LedgerEntry`). El saldo de una cuenta *debe* ser igual a:
    ```sql
-   SELECT COALESCE(SUM(credit), 0) - COALESCE(SUM(debit), 0)
-   FROM ledger_entries WHERE account_id = ?
+   SELECT COALESCE(SUM(CASE WHEN "creditAccountId" = :id THEN "amountMinor" END), 0)
+        - COALESCE(SUM(CASE WHEN "debitAccountId"  = :id THEN "amountMinor" END), 0)
+   FROM "LedgerEntry"
+   WHERE "creditAccountId" = :id OR "debitAccountId" = :id;
    ```
-2. **Suma cero:** Para cada `Transaction`, la suma de `amountMinor` de débitos = suma de créditos, por moneda.
-3. **Sin negativos:** Check constraint o validación pre-insert que el saldo resultante ≥ 0.
-4. **Idempotencia:** `idempotencyKey` es `UNIQUE` — peticiones duplicadas retornan el resultado original sin re-ejecutar.
-5. **Referencias únicas:** `FundingRequest.reference` es `UNIQUE` — rechaza comprobantes duplicados.
+2. **Saldo materializado:** `Account.balanceMinor` existe solo para que la BD pueda aplicar `CHECK >= 0` y para lecturas rápidas. Lo modifica **solo** `ledger-service`, dentro del mismo `$transaction` que inserta los asientos, tras un `SELECT … FOR UPDATE` de las cuentas involucradas (en orden de `id` para evitar deadlocks).
+3. **Conciliación:** un job periódico compara `balanceMinor` contra la fórmula del punto 1 para todas las cuentas. Cualquier diferencia es un **descuadre contable**, rompe el criterio de éxito del MVP y dispara una alerta.
+4. **Suma cero:** cada `LedgerEntry` mueve el mismo monto de una cuenta a otra, así que cada transacción suma cero por moneda por construcción.
+5. **Idempotencia:** `Transaction.idempotencyKey` es `UNIQUE`. Una petición repetida devuelve el comprobante original sin re-ejecutar.
+6. **Recargas duplicadas:** `UNIQUE (bankCode, transferDate, referenceLast6)` rechaza referencias ya procesadas o pendientes.
+7. **Cuatro ojos:** `UNIQUE (fundingRequestId, operatorId)` impide que un mismo operador cuente dos veces.
 
 ---
 
 ## 6. Reglas de Negocio
 
-### A. Billetera Dual
+> Fuente: [`PRD.md`](PRD.md). Los códigos RN-xx referencian el PRD.
 
-- Cada usuario tiene exactamente **2 cuentas**: una `BS` y una `USD`.
-- Los envíos P2P se realizan en la moneda elegida, sin conversión implícita.
-- La conversión atómica Bs ↔ USD usa `RateQuote` con tasa congelada (ventana corta antes de confirmar).
+### A. Billetera (RN-01 a RN-04)
 
-### B. Libro Mayor (Double-Entry Ledger)
+- Cada usuario tiene exactamente **1 cuenta `BS`**.
+- No hay saldos en USD ni conversión entre monedas en el MVP.
+- El equivalente en USD se muestra solo como referencia, usando la última `BcvRate`. La tasa se registra cada vez que cambia la tasa oficial del BCV.
 
-- **Regla de Oro:** Saldo = `Σ créditos - Σ débitos` de `LedgerEntry`. Nunca se edita manualmente.
-- Cada transacción genera ≥1 débito y ≥1 crédito cuya suma por moneda = **0**.
-- Los `LedgerEntry` son **inmutables** — nunca se actualizan ni eliminan.
-- Para reversiones se crean asientos inversos (nunca se borra el original).
+### B. Libro Mayor (RN-05 a RN-09)
 
-### C. On-Ramp / Off-Ramp
+- Todo movimiento ocurre dentro de un `prisma.$transaction`: o se completa entero, o no ocurre.
+- Los `LedgerEntry` son **inmutables**. Las correcciones se hacen con una transacción `REVERSAL` (asientos inversos); nunca se borra el original.
+- Ningún saldo de usuario puede ser negativo: lo garantiza el `CHECK` en la BD, no solo el código.
 
-- **Recargas:** Usuario hace Pago Móvil / USDT a cuenta recaudadora → sube referencia + comprobante → Operador aprueba → saldo se acredita.
-- **Retiros:**
-  - Estándar: gratuito.
-  - Exprés: comisión 1%–1.5%.
-  - El saldo se **reserva** (debita a cuenta de retiros pendientes) al solicitar.
-  - Si monto > umbral → requiere aprobación de **Supervisor** (regla de cuatro ojos).
+### C. P2P (RN-10, RN-11)
 
-### D. Muro Social Blindado
+- Comisión: **0%**.
+- Flujo: búsqueda por `@usuario` exacto o lista de amigos → monto + nota + visibilidad → `Idempotency-Key` → PIN → ejecución atómica → comprobante `VV-xxxxxx` + push al receptor.
+- La validación de saldo del frontend es preliminar; la autoridad es el backend (y el `CHECK` de la BD).
+- Objetivo de latencia: **< 300 ms** (forma de medición pendiente, PRD D-01).
 
-- **NUNCA** muestra montos ni moneda. Solo: quién → quién + nota + emoji + reacciones.
-- Visibilidad por defecto: `FRIENDS`. Configurable a `PRIVATE` o `PUBLIC`.
-- Una vez publicada, la visibilidad solo puede hacerse **más restrictiva**, nunca más pública.
-- Anti-enumeración: búsqueda solo por `@usuario` exacto. Sin listados públicos.
-- Feature flag independiente: desactivar muro no afecta pagos.
+### D. Recargas y Retiros (RN-14 a RN-17)
 
-### E. Monetización
+- **Recarga:** el usuario registra banco, monto, fecha, referencia y capture → `FundingRequest(PENDING)` → aprobación → `DEPOSIT` (`SYSTEM_FUNDING` → usuario).
+- **Retiro:** el usuario indica el destino bancario/Pago Móvil y el monto, y firma con PIN → `WITHDRAWAL_HOLD` inmediato (usuario → `SYSTEM_WITHDRAWAL_HOLD`) → aprobado: `WITHDRAWAL_SETTLE`; rechazado: `WITHDRAWAL_RELEASE`.
+- No hay retiros a wallets cripto ni Retiro Exprés en el MVP.
+- **Regla de Cuatro Ojos:** el equivalente USD a tasa BCV (al crear la solicitud) decide cuántas aprobaciones hacen falta:
+  - **≤ $50:** 1 operador.
+  - **> $50:** 2 operadores distintos, o 1 `ADMIN`.
+
+  El tratamiento del monto exacto de $50 está pendiente de confirmación (PRD D-05).
+- **Backoffice:** bandeja FIFO en tiempo real, visor de comprobantes, y botones Aprobar/Rechazar (con motivo) que ejecutan la transacción atómica.
+- **SLA:** < 10 min promedio. Meta interna (TAT): < 5 min.
+
+### E. Muro Social Blindado (RN-12, RN-13)
+
+- `GET /api/feed` devuelve **solo** `senderAlias`, `receiverAlias`, `note`, `timestamp`. Se implementa con `select` explícito en Prisma, nunca `include` ni objetos completos. Los campos `amountMinor` y `currency` no salen del servidor bajo ninguna configuración.
+- Visibilidad por transacción, elegida antes de firmar:
+  - **`FRIENDS`** (por defecto): visible solo para amigos mutuos del emisor y del receptor (interpretación pendiente, PRD D-02).
+  - **`PRIVATE`**: solo en el historial del emisor y del receptor.
+- No existe visibilidad pública en el MVP.
+
+### F. Seguridad
+
+- **PIN:** Argon2id.
+  - 3 fallos → `pinLockedUntil = now + 15 min`.
+  - 5 fallos consecutivos → `status = LOCKED`, PIN revocado. Para recuperar la cuenta: OTP + PIN nuevo.
+- **Anti-enumeración:** nunca responder "usuario no encontrado". Respuestas neutras y rate limiting por IP en búsqueda y auth. No se busca por teléfono ni por cédula.
+- **Auditoría:** toda acción de backoffice y todo evento de seguridad se escribe en `AuditLog`, con `before`/`after`.
+
+### G. Monetización
 
 | Fuente | Fase | Detalle |
 |---|---|---|
-| Spread cambiario | 1 | Diferencial en conversiones Bs ↔ USD |
-| Retiro Exprés | 1 | 1%–1.5% del monto |
-| Cuentas B2B | 2 | Comisión a comercios |
-| QR Cobros | 2 | Fee por cobro con QR |
-| Split Bill | 2 | Feature premium |
+| — | 1 | El PRD del MVP no define fuentes de ingreso: P2P 0% comisión, sin conversión, sin Retiro Exprés. |
+| Spread cambiario | 2 | Requiere billetera en moneda extranjera. |
+| Retiro Exprés | 2+ | 1%–1.5% del monto (propuesta previa, fuera del PRD del MVP). |
+| Cuentas B2B / QR Cobros | 2 | Interfaz de cobro para comercios aliados. |
+| Split Bill | 2 | Postergado por el PRD. |
 
 ---
 
@@ -411,10 +550,11 @@ enum WithdrawalSpeed {
 | Fase | Sprint | Estado | Entregable |
 |---|---|---|---|
 | **0** | Pre-dev | ✅ Completada | Landing page + simulador interactivo |
-| **1** | S1 | 🔜 Siguiente | Schema Prisma, motor ledger, tests suma-cero + idempotencia |
-| **2** | S2–S3 | ⏳ | Auth OTP, PIN, P2P, conversión, panel admin, conciliación |
-| **3** | S3–S4 | ⏳ | Frontend PWA completa, billetera, comprobantes, muro social |
-| **4** | S5 | ⏳ | Hardening, seguridad, beta cerrada 50–100 usuarios |
+| **1** | S1 | 🔜 Siguiente | ~~Schema Prisma + constraints SQL~~ (✅ listo), primera migración, motor ledger, conciliación, tests (suma cero, sin negativos, idempotencia, concurrencia) |
+| **1** | S2–S3 | ⏳ | Auth OTP + PIN (Argon2id, bloqueos), P2P, fondeo (recargas/retiros), backoffice con cuatro ojos, tasa BCV |
+| **1** | S3–S4 | ⏳ | PWA completa: billetera Bs, envío, comprobantes, muro social, amistades |
+| **1** | S5 | ⏳ | Hardening, seguridad, beta cerrada (círculos de confianza de los fundadores) |
+| **2** | — | ⏳ | Split Bill, Bóvedas, on/off-ramp automatizado (C2P, cripto), QR para comercios, billetera USD/USDT |
 
 ---
 
@@ -427,6 +567,16 @@ enum WithdrawalSpeed {
 | 3 | 2026-11-13 | Paleta definida en CSS `@theme` | Consistencia entre landing y futura PWA |
 | 4 | 2026-11-13 | `LedgerEntry` sin campo `type` (debit/credit) | Se usan dos FK (`debitAccountId`, `creditAccountId`) — más explícito |
 | 5 | 2026-11-13 | Landing page en raíz del proyecto | Se migrará a `/frontend` en Fase 1 cuando se cree el monorepo |
-| 6 | 2026-11-17 | Migración a paleta oficial (Midnight Navy `#111827`, Cool White `#F3F4F6`, Yellow Sun `#FFC01A`) | Reemplaza Petróleo/Menta/Dorado según `.ai/AUDIT_LANDING_DEMO.md` §2.3 para cumplir contraste WCAG AAA y unificar la marca |
-| 7 | 2026-11-17 | `PhoneSimulator.tsx` Monochrome Edition (`#09090B` / `#FFFFFF`) con Mini-Ledger derivado | Diferenciación total frente a Airtm/Venmo (cero azul corporativo), 4 vistas interactivas completas y cumplimiento estricto de las 7 reglas de negocio en la demo para inversores |
-| 8 | 2026-11-17 | Eliminación del cambio interno de divisas en `PhoneSimulator.tsx` y reemplazo por Vista Bimodal (`Calculadora BCV` ↔ `Dividir Cuenta / Split Bill`) | Vaivén no prestará servicio de conversión interna; se reutiliza el header de tarjetas duales y el contenedor blanco inferior con un Segmented Control y CTA en Yellow Sun |
+| 6 | 2026-11-17 | El PRD (`.ai/PRD.md`) es la fuente de verdad de negocio | Evitar divergencias entre documentos; ARCHITECTURE traduce el PRD a técnica |
+| 7 | 2026-11-17 | MVP solo en Bs; USD solo como referencia BCV. Se eliminan `Currency.USD`, `RateQuote` y `CONVERSION` | PRD §2 / RN-01–RN-04 |
+| 8 | 2026-11-17 | Saldo materializado `Account.balanceMinor` con `CHECK >= 0`, escrito solo por `ledger-service` y conciliado contra el ledger | Un `CHECK` de PostgreSQL no puede validar una suma de otras filas; el PRD exige que la BD impida saldos negativos (RN-08) |
+| 9 | 2026-11-17 | Cuentas de sistema (`SYSTEM_FUNDING`, `SYSTEM_WITHDRAWAL_HOLD`) como contrapartida de recargas y retiros | Mantener la doble entrada en el on/off-ramp y reservar el saldo de los retiros en proceso |
+| 10 | 2026-11-17 | Cuatro ojos para recargas **y** retiros, umbral $50 (equivalente BCV), tabla `FundingApproval` | PRD RN-17. Sustituye la regla anterior de "Supervisor solo para retiros" y elimina el rol `SUPERVISOR` |
+| 11 | 2026-11-17 | Clave anti-duplicados de recargas: `(bankCode, transferDate, referenceLast6)` | PRD RN-14. Sustituye a `reference @unique` |
+| 12 | 2026-11-17 | Visibilidad solo `FRIENDS` / `PRIVATE`; se añade la tabla `Friendship` | PRD §6. Sin `PUBLIC` en el MVP |
+| 13 | 2026-11-17 | Teléfono y cédula cifrados + *blind index* HMAC | PRD §7.2: cifrado en reposo y búsqueda sin descifrar |
+| 14 | 2026-11-17 | Argon2id para el PIN; Pino para los logs | PRD §7.1 y §7.6 |
+| 15 | 2026-11-17 | **Paleta oficial: Obsidian Black `#09090B` + Cool White `#F3F4F6` + Yellow Sun `#FFC01A`** en todo el frontend. Tokens `obsidian-*` sustituyen a `navy-*` | Aprobada por los fundadores. Unifica landing y simulador sobre una sola base (antes: Midnight Navy en la landing y `#09090B` solo en el teléfono). Supera los ADR de paleta de Antigravity (navy, 2026-11-17) |
+| 16 | 2026-11-17 | Simulador "Monochrome Edition" con mini-ledger derivado (Antigravity), ahora con Cool White en las hojas claras y Yellow Sun en el CTA | 4 vistas interactivas que respetan las reglas de negocio en la demo |
+| 17 | 2026-11-17 | La demo y la landing **solo en Bs**: se eliminan las tarjetas duales, el selector USD/Bs, la Calculadora de referencia BCV, las recargas/retiros en USDT y el **Retiro Exprés** (los retiros son gratis, con tiempo estimado < 10 min según el SLA del PRD). Se conserva *Dividir Cuenta* | Petición de los fundadores (no mencionar dólares/USD/billetera dual). Sustituye a la "Vista Bimodal" de Antigravity. *Split Bill* sigue siendo Fase 2 en el PRD pero se mantiene en la demo por decisión de los fundadores |
+| 18 | 2026-11-17 | Se crea `backend/prisma/schema.prisma` + `constraints.sql` con `Friendship`, cuentas internas del sistema y `RejectionReason` | Aprobado por los fundadores. Adelanta el primer entregable del Sprint 1 |

@@ -15,7 +15,7 @@ export default function Navbar() {
     <nav
       className={`fixed top-0 inset-x-0 z-50 transition-all duration-300 ${
         scrolled
-          ? 'bg-navy-900/80 backdrop-blur-md border-b border-white/[0.08] shadow-lg shadow-black/20'
+          ? 'bg-obsidian-900/80 backdrop-blur-md border-b border-white/[0.08] shadow-lg shadow-black/20'
           : 'bg-transparent'
       }`}
     >
@@ -28,7 +28,7 @@ export default function Navbar() {
             className="flex items-center gap-2.5 group focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-300 rounded-lg"
           >
             <div className="w-9 h-9 rounded-xl bg-sun-500 flex items-center justify-center shadow-lg shadow-sun-500/20 group-hover:bg-sun-400 transition-colors">
-              <span className="text-lg font-extrabold text-navy-900 leading-none">V</span>
+              <span className="text-lg font-extrabold text-obsidian-900 leading-none">V</span>
             </div>
             <span className="text-xl font-bold tracking-tight text-cloud-100">
               Vai<span className="text-sun-500">vén</span>
@@ -55,7 +55,7 @@ export default function Navbar() {
             >
               Demo
             </a>
-            <button className="px-5 py-2 rounded-full bg-sun-500 hover:bg-sun-400 active:bg-sun-600 text-navy-900 text-sm font-bold transition-all shadow-lg shadow-sun-500/20 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-300">
+            <button className="px-5 py-2 rounded-full bg-sun-500 hover:bg-sun-400 active:bg-sun-600 text-obsidian-900 text-sm font-bold transition-all shadow-lg shadow-sun-500/20 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-300">
               Únete a la Beta
             </button>
           </div>
@@ -74,7 +74,7 @@ export default function Navbar() {
 
       {/* Mobile menu */}
       {menuOpen && (
-        <div className="md:hidden bg-navy-900/95 backdrop-blur-md animate-slide-up border-t border-white/[0.08]">
+        <div className="md:hidden bg-obsidian-900/95 backdrop-blur-md animate-slide-up border-t border-white/[0.08]">
           <div className="px-4 py-4 space-y-3">
             <a
               href="#features"
@@ -97,7 +97,7 @@ export default function Navbar() {
             >
               Demo
             </a>
-            <button className="w-full mt-2 px-5 py-2.5 rounded-full bg-sun-500 hover:bg-sun-400 active:bg-sun-600 text-navy-900 text-sm font-bold transition-all active:scale-95">
+            <button className="w-full mt-2 px-5 py-2.5 rounded-full bg-sun-500 hover:bg-sun-400 active:bg-sun-600 text-obsidian-900 text-sm font-bold transition-all active:scale-95">
               Únete a la Beta
             </button>
           </div>

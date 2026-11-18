@@ -8,10 +8,11 @@
 
 **Antes de escribir, modificar o sugerir cualquier línea de código:**
 
-1. Leer completo → [`.ai/ARCHITECTURE.md`](.ai/ARCHITECTURE.md)
-2. Leer completo → [`.ai/HANDOFF.md`](.ai/HANDOFF.md)
+1. Leer completo → [`.ai/PRD.md`](.ai/PRD.md) (requisitos de producto — fuente de verdad de negocio)
+2. Leer completo → [`.ai/ARCHITECTURE.md`](.ai/ARCHITECTURE.md)
+3. Leer completo → [`.ai/HANDOFF.md`](.ai/HANDOFF.md)
 
-No generar código sin haber procesado ambos archivos. Si hay conflicto entre tu conocimiento general y lo que dicen estos documentos, **los documentos ganan**.
+No generar código sin haber procesado los tres archivos. En reglas de negocio, el PRD prevalece sobre ARCHITECTURE. Si hay conflicto entre tu conocimiento general y lo que dicen estos documentos, **los documentos ganan**.
 
 ---
 
@@ -48,13 +49,14 @@ No generar código sin haber procesado ambos archivos. Si hay conflicto entre tu
 
 Estas reglas son **inquebrantables** — si una solución las viola, la solución está mal:
 
-1. **El saldo NUNCA se edita manualmente.** Se deriva de la suma de asientos inmutables (`LedgerEntry`).
+1. **El saldo NUNCA se edita manualmente.** La fuente de verdad son los asientos inmutables (`LedgerEntry`). El saldo materializado `Account.balanceMinor` solo lo escribe `ledger-service`, en la misma transacción que inserta los asientos, y se concilia contra el ledger.
 2. **Cada transacción genera débito(s) y crédito(s) cuya suma por moneda es estrictamente CERO.**
 3. **Saldos negativos están prohibidos** — restricción a nivel de base de datos.
 4. **El muro social NUNCA muestra montos ni moneda** — bajo ninguna configuración de visibilidad.
 5. **Toda petición que mueve dinero requiere `idempotencyKey`** para evitar dobles cobros.
-6. **Retiros sobre el umbral requieren aprobación de un Supervisor** (regla de "cuatro ojos").
-7. **Las referencias de recarga duplicadas se rechazan automáticamente.**
+6. **Regla de "cuatro ojos":** recargas y retiros de hasta $50 (equivalente a tasa BCV) requieren 1 operador; los de más de $50 requieren 2 operadores distintos o 1 administrador.
+7. **Las referencias de recarga duplicadas se rechazan automáticamente** (`UNIQUE` banco + fecha + últimos 6 dígitos).
+8. **MVP solo en Bolívares.** El USD es solo una referencia a tasa BCV: no hay saldos en USD ni conversión hasta la Fase 2.
 
 ---
 
@@ -97,7 +99,7 @@ Si se agregaron:
 - ❌ No inventar endpoints o tablas que no estén en `ARCHITECTURE.md` sin actualizarlo.
 - ❌ No usar `float` / `double` / `Decimal` para montos financieros.
 - ❌ No exponer saldos, montos ni moneda en el muro social.
-- ❌ No hacer queries que actualicen saldo directamente (`UPDATE account SET balance = ...`).
+- ❌ No actualizar `balanceMinor` fuera de `ledger-service` ni sin insertar los `LedgerEntry` correspondientes en la misma transacción.
 - ❌ No commitear secrets, API keys ni variables de entorno al repo.
 - ❌ No ignorar errores de TypeScript ni usar `@ts-ignore` / `as any`.
 - ❌ No saltar la regla de cierre (Handoff + Audit Prompt + Architecture update).

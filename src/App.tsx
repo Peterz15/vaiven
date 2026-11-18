@@ -6,7 +6,7 @@ import Footer from './components/Footer'
 
 export default function App() {
   return (
-    <div id="top" className="min-h-screen bg-navy-900 text-cloud-100 overflow-x-hidden">
+    <div id="top" className="min-h-screen bg-obsidian-900 text-cloud-100 overflow-x-hidden">
       {/* Subtle radial glow (no heavy blur filter for mobile performance) */}
       <div
         className="fixed inset-0 pointer-events-none"
