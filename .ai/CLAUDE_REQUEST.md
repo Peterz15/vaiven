@@ -4,41 +4,48 @@
 
 ---
 
-## Auditoría Activa: Migración Visual y Paleta Oficial (Fase 0)
+## Auditoría Activa: Refactorización Bimodal en `PhoneSimulator.tsx` — Calculadora BCV ↔ Dividir Cuenta (Fase 0 · ADR #8)
 
 ```
-Actúa como un Auditor Senior de Diseño UI/UX y Frontend Fintech. Revisa la migración visual aplicada a la landing page y simulador interactivo de "Vaivén" (PWA fintech P2P para Venezuela).
+Actúa como un Auditor Senior de Ingeniería Frontend Fintech (React 19 + TypeScript estricto + Tailwind CSS v4) y Arquitecto de Producto. Revisa la refactorización bimodal aplicada a `PhoneSimulator.tsx` para la landing page de "Vaivén" (billetera dual P2P USD/Bs en Venezuela).
 
-CONTEXTO DEL CAMBIO:
-- Se aplicaron las recomendaciones visuales, de UI, accesibilidad y la paleta de colores oficial definidas en `.ai/AUDIT_LANDING_DEMO.md` (§1.3, §2.3), manteniendo intacta la lógica del programa.
-- Paleta oficial obligatoria:
-  - Midnight Navy: `#111827` (`--color-navy-900`, fondos principales) y `#0B1120` (`--color-navy-950`)
-  - Cool White: `#F3F4F6` (`--color-cloud-100`, textos principales) y `#9CA3AF` (`--color-cloud-400`, texto secundario mínimo 7.0:1)
-  - Yellow Sun: `#FFC01A` (`--color-sun-500`, botones primarios, highlights, `@usuario`)
-  - Semánticos: `#34D399` (`--color-success`) y `#F87171` (`--color-danger`)
+CONTEXTO DEL CAMBIO (ADR #8):
+1. **Eliminación completa de la conversión interna de divisas:**
+   - Vaivén no prestará servicio de cambio interno de divisas. Se eliminó todo el estado y flujo de conversión de saldos, conservando intacto el header superior de tarjetas duales (`Dólares` / `Bolívares`) en `WalletScreen`.
+2. **Nueva Vista Bimodal Interactiva (`WalletScreen`):**
+   - Segmented Control tipo iOS (`bimodalTab`: `'calculadora' | 'split'`) con iconos `ArrowLeftRight` (`Calculadora`) y `Users` (`Dividir Cuenta`).
+   - **Tab 1 — `calculadora` (Calculadora de Referencia BCV):**
+     - Botón circular central con icono `ArrowUpDown` para alternar la moneda activa (`USD ↔ Bs`).
+     - Píldoras de atajo: `$10, $20, $50, Máx` (en USD) o `Bs. 100, Bs. 500, Bs. 1.000, Máx` (en Bs).
+     - Tarjeta inferior con título `"Equivale a"` y conversión informativa en tiempo real a tasa BCV (`1 USD = Bs. 236,45`), comisión `"Gratis (Informativa)"`.
+     - Botón de acción en Yellow Sun (`bg-sun-500 text-navy-900`): **`Usar este monto`**, que precarga el monto en la vista de envío P2P (`SendScreen`).
+   - **Tab 2 — `split` (Dividir Cuenta / Split Bill):**
+     - Estado `splitCount` con píldoras **`Entre 2`**, **`Entre 3`**, **`Entre 4`** y **`Personalizado`** (stepper interactivo).
+     - Botón circular central con icono `Divide`.
+     - Tarjeta inferior `"Monto por persona"` calculada en céntimos enteros (`Math.floor(amountMinor / splitCount)`).
+     - Botón de acción en Yellow Sun: **`Solicitar a amigos`**, que ejecuta un estado de carga de `600ms`, crea la solicitud P2P en *Mis Movimientos* y muestra la alerta `"Solicitudes P2P enviadas con éxito"`.
 
 ARCHIVOS A REVISAR:
-[Pegar aquí: index.html, public/favicon.svg, src/index.css, src/App.tsx, src/components/Navbar.tsx, src/components/Hero.tsx, src/components/Features.tsx, src/components/Security.tsx, src/components/Footer.tsx, src/components/PhoneSimulator.tsx]
+[Pegar aquí: src/components/PhoneSimulator.tsx, src/index.css]
 
 REVISA ESPECÍFICAMENTE:
 
-1. **Cumplimiento estricto de la paleta oficial:**
-   - ¿Queda algún rastro de la paleta antigua (Petróleo `#0A1A17`, Menta `#10B981`, Dorado `#F59E0B`) en CSS, componentes o SVG?
-   - ¿Se respeta la regla de oro de no usar nunca texto blanco/claro sobre fondo Yellow Sun (`#FFC01A`), utilizando siempre `text-navy-900`?
-   - ¿El uso de Yellow Sun se mantiene focalizado en CTAs, `@usuario`, highlights clave y estados activos sin saturar la interfaz?
+1. **Eliminación de Conversión Interna y Reglas de Negocio (`ARCHITECTURE.md`):**
+   - ¿Queda algún rastro de asientos contables de conversión interna de divisas que alteren los saldos de `LedgerEntry[]`?
+   - ¿Se mantienen las 7 reglas inquebrantables (saldos derivados de `LedgerEntry[]`, montos en céntimos enteros sin floats, prohibición de saldos negativos, muro social sin montos ni moneda, `idempotencyKey` obligatoria, regla de 4 ojos en retiros y rechazo de referencias bancarias duplicadas)?
 
-2. **Accesibilidad y Contraste (WCAG 2.2 AA/AAA):**
-   - ¿Todos los textos secundarios cumplen el contraste mínimo usando `text-cloud-400` (`#9CA3AF`) o superior sobre fondos navy?
-   - ¿Están presentes los estados `focus-visible`, atributos ARIA (`role="tablist"`, `aria-selected`, `aria-label`, `aria-expanded`) y el soporte para `prefers-reduced-motion`?
+2. **Exactitud Aritmética y Casos Borde en la Vista Bimodal:**
+   - ¿Qué ocurre en `split` si el monto es `0`, muy pequeño (ej. `$0.01` entre 4) o si el usuario alterna entre píldoras (`Entre 2/3/4` y `Personalizado`) o cambia de moneda en las tarjetas superiores?
+   - ¿El botón `Usar este monto` transfiere sin pérdida de precisión el monto en céntimos hacia `SendScreen`?
 
-3. **Rendimiento Visual y UI en el Simulador:**
-   - ¿Las tarjetas de saldo en `PhoneSimulator.tsx` diferencian claramente Bs y USD mediante bandera, etiqueta y borde lateral sutil sin confundirse con los botones CTA?
-   - ¿El muro social sigue cumpliendo la regla inquebrantable de NUNCA mostrar montos ni moneda?
-   - ¿Se eliminó el exceso de `backdrop-filter` y los orbes con `blur(120px)` en favor de superficies limpias (`.surface`) y `radial-gradient`?
+3. **UI/UX, Contraste y Concurrencia:**
+   - ¿El botón CTA Yellow Sun (`bg-sun-500`) utiliza texto oscuro (`text-navy-900`) cumpliendo el contraste WCAG AAA?
+   - ¿Están protegidos los timers de `600ms` con `useSafeTimeouts` y `bankRef` frente a clics repetidos o desmontaje del componente?
 
 FORMATO DE RESPUESTA:
 Para cada hallazgo, indica:
 - 🔴 Crítico / 🟡 Medio / 🟢 Sugerencia
-- Archivo y línea aproximada
-- Descripción del problema y solución accionable en código.
+- Función y línea aproximada
+- Explicación técnica del problema o caso borde
+- Solución accionable con el bloque de código exacto de reemplazo.
 ```

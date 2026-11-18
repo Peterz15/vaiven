@@ -75,15 +75,58 @@ body {
   @apply text-sun-500;
 }
 
-/* ── Phone simulator ──────────────────────────────── */
-.phone-screen {
-  background: linear-gradient(145deg, #0B1120 0%, #111827 50%, #1F2937 100%);
+/* ── Phone simulator (Monochrome Edition — ADR #7) ── */
+.vv-no-scrollbar {
+  scrollbar-width: none;
+}
+.vv-no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
-.phone-notch {
-  background: #000;
-  border-radius: 0 0 18px 18px;
+@keyframes vv-pop {
+  from { opacity: 0.35; transform: scale(0.94); }
+  to   { opacity: 1;    transform: scale(1); }
 }
+
+@keyframes vv-sheet-up {
+  from { transform: translateY(100%); }
+  to   { transform: translateY(0); }
+}
+
+@keyframes vv-screen-in {
+  from { opacity: 0; transform: translateX(28px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes vv-screen-back {
+  from { opacity: 0; transform: translateX(-28px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes vv-scale-in {
+  0%   { opacity: 0; transform: scale(0.5); }
+  70%  { opacity: 1; transform: scale(1.08); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes vv-check-draw {
+  from { stroke-dashoffset: 24; }
+  to   { stroke-dashoffset: 0; }
+}
+
+@keyframes vv-shake {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-6px); }
+  40%, 80% { transform: translateX(6px); }
+}
+
+.animate-vv-pop         { animation: vv-pop 0.18s ease-out both; }
+.animate-vv-sheet-up    { animation: vv-sheet-up 0.32s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.animate-vv-screen-in   { animation: vv-screen-in 0.32s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.animate-vv-screen-back { animation: vv-screen-back 0.32s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.animate-vv-scale-in    { animation: vv-scale-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.animate-vv-check-draw  { stroke-dasharray: 24; animation: vv-check-draw 0.4s 0.3s ease-out both; }
+.animate-vv-shake       { animation: vv-shake 0.4s ease-in-out both; }
 
 /* ── Animations ───────────────────────────────────── */
 @keyframes float {

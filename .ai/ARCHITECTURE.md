@@ -1,6 +1,6 @@
 # Arquitectura de Vaivén — Documento Maestro
 
-> **Última actualización:** 2026-11-17 — Migración a paleta oficial (ADR #6)
+> **Última actualización:** 2026-11-17 — Vista Bimodal en Simulador: Calculadora BCV ↔ Dividir Cuenta (ADR #8)
 > **Responsable:** Equipo Vaivén (4 desarrolladores)
 
 ---
@@ -136,6 +136,17 @@ vaiven-prototipo/
 - **Surface Sun:** `bg-sun-500/[0.08] border border-sun-500/25 rounded-2xl` (clase `.surface-sun`)
 - **Botón Primario:** `bg-sun-500 text-navy-900 font-bold hover:bg-sun-400` (clase `.btn-primary`)
 - **Botón Secundario:** `border border-cloud-100/20 text-cloud-100 hover:bg-white/[0.06]` (clase `.btn-secondary`)
+
+### Estética del Simulador Interactivo (`PhoneSimulator.tsx` — Monochrome Edition)
+
+Para lograr diferenciación visual y protagonismo del producto dentro de la landing page (sin usar azul corporativo), el simulador del teléfono opera bajo una estética **Monocromática de Alto Contraste (Obsidian Black & Pure White)**:
+
+- **Obsidian Black (`#09090B`)** + superficies elevadas `#18181B` / bordes `zinc-800` para el header del Home, envío P2P, comprobante digital y header fijo de Billetera Dual.
+- **Pure White (`#FFFFFF`, `rounded-t-[32px]`)** para la hoja inferior de acciones rápidas, actividad reciente / muro social, herramienta bimodal (Calculadora de Referencia BCV ↔ Dividir Cuenta) y bottom sheets.
+- **Yellow Sun (`#FFC01A`, `bg-sun-500 text-navy-900`)** para el CTA principal de la vista bimodal (`Usar este monto` / `Solicitar a amigos`).
+- **Acento semántico puntual:** Verde esmeralda `#10B981` exclusivamente para montos acreditados positivos (`+$XX.XX`) en *Mis Movimientos*, y rojo (`red-400`/`red-500`) para alertas de saldo insuficiente o likes en el muro.
+- **Sin conversión interna de divisas:** El simulador no ejecuta swaps internos de saldo; la vista de Billetera Dual ofrece una **Calculadora de Referencia BCV** informativa (que permite llevar el monto calculado al flujo de envío P2P) y la herramienta **Dividir Cuenta (Split Bill)** con envío de solicitudes P2P.
+- **Mini-Ledger en memoria:** El estado del simulador cumple las 7 reglas de negocio de Vaivén (saldos derivados de `LedgerEntry[]` en céntimos enteros, `idempotencyKey` en cada operación, rechazo de referencias bancarias duplicadas, reserva inmediata en retiros con umbral de Supervisor de 4 ojos, y `WallPost` tipado sin montos ni moneda).
 
 ---
 
@@ -417,3 +428,5 @@ enum WithdrawalSpeed {
 | 4 | 2026-11-13 | `LedgerEntry` sin campo `type` (debit/credit) | Se usan dos FK (`debitAccountId`, `creditAccountId`) — más explícito |
 | 5 | 2026-11-13 | Landing page en raíz del proyecto | Se migrará a `/frontend` en Fase 1 cuando se cree el monorepo |
 | 6 | 2026-11-17 | Migración a paleta oficial (Midnight Navy `#111827`, Cool White `#F3F4F6`, Yellow Sun `#FFC01A`) | Reemplaza Petróleo/Menta/Dorado según `.ai/AUDIT_LANDING_DEMO.md` §2.3 para cumplir contraste WCAG AAA y unificar la marca |
+| 7 | 2026-11-17 | `PhoneSimulator.tsx` Monochrome Edition (`#09090B` / `#FFFFFF`) con Mini-Ledger derivado | Diferenciación total frente a Airtm/Venmo (cero azul corporativo), 4 vistas interactivas completas y cumplimiento estricto de las 7 reglas de negocio en la demo para inversores |
+| 8 | 2026-11-17 | Eliminación del cambio interno de divisas en `PhoneSimulator.tsx` y reemplazo por Vista Bimodal (`Calculadora BCV` ↔ `Dividir Cuenta / Split Bill`) | Vaivén no prestará servicio de conversión interna; se reutiliza el header de tarjetas duales y el contenedor blanco inferior con un Segmented Control y CTA en Yellow Sun |
