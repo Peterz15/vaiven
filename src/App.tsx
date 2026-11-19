@@ -12,7 +12,7 @@ export default function App() {
         className="fixed inset-0 pointer-events-none"
         style={{
           background:
-            'radial-gradient(600px circle at 85% 10%, rgba(255, 192, 26, 0.06), transparent 70%)',
+            'radial-gradient(600px circle at 85% 10%, rgba(59, 130, 246, 0.07), transparent 70%)',
         }}
       />
 

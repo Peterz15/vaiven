@@ -1202,7 +1202,7 @@ function FloatingNav({ active, onSelect }: { active: NavTab; onSelect: (tab: Nav
             aria-label={label}
             aria-current={isActive ? 'page' : undefined}
             onClick={() => onSelect(tab)}
-            className={`flex h-11 w-11 items-center justify-center rounded-full transition active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-300 ${
+            className={`flex h-11 w-11 items-center justify-center rounded-full transition active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-electric-400 ${
               isActive ? 'bg-cloud-100 text-obsidian-900' : 'text-zinc-400 hover:text-cloud-100'
             }`}
           >
@@ -1922,7 +1922,7 @@ function SlideToConfirm({
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerCancel}
         onKeyDown={handleKeyDown}
-        className={`absolute left-1 top-1 flex h-12 w-12 touch-none items-center justify-center rounded-full shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-300 ${
+        className={`absolute left-1 top-1 flex h-12 w-12 touch-none items-center justify-center rounded-full shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-electric-400 ${
           disabled ? 'cursor-not-allowed bg-zinc-700 text-zinc-400' : 'cursor-grab bg-cloud-100 text-obsidian-900 active:cursor-grabbing'
         } ${dragging ? '' : 'transition-transform duration-300'}`}
         style={{ transform: `translateX(${offset}px)` }}
@@ -2303,7 +2303,7 @@ function BcvCalculator({ onUseAmount }: { onUseAmount: (bsMinor: number) => void
         type="button"
         onClick={() => onUseAmount(bsAmountMinor)}
         disabled={bsAmountMinor <= 0}
-        className="mt-5 w-full rounded-full bg-sun-500 py-4 text-[15px] font-bold text-obsidian-900 transition-colors duration-200 hover:bg-sun-400 active:scale-[0.98] active:bg-sun-600 disabled:bg-zinc-200 disabled:text-zinc-500"
+        className="mt-5 w-full rounded-full bg-electric-600 py-4 text-[15px] font-bold text-white transition-colors duration-200 hover:bg-electric-700 active:scale-[0.98] active:bg-electric-700 disabled:bg-zinc-200 disabled:text-zinc-500"
       >
         {bsAmountMinor > 0 ? `Enviar ${formatMoney(bsAmountMinor)}` : 'Enviar este monto'}
       </button>
@@ -2469,7 +2469,7 @@ function SplitBillPanel({
       <button
         type="button"
         onClick={handlePrimaryAction}
-        className="mt-5 w-full rounded-full bg-sun-500 py-4 text-[15px] font-bold text-obsidian-900 transition-colors duration-200 hover:bg-sun-400 active:scale-[0.98] active:bg-sun-600"
+        className="mt-5 w-full rounded-full bg-electric-600 py-4 text-[15px] font-bold text-white transition-colors duration-200 hover:bg-electric-700 active:scale-[0.98] active:bg-electric-700"
       >
         Solicitar a amigos
       </button>

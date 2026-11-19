@@ -1,6 +1,6 @@
 # Arquitectura de Vaivén — Documento Maestro
 
-> **Última actualización:** 2026-11-18 — Simulador: referencia USD a tasa BCV y Calculadora BCV bimodal (ADR #19). Antes: alineación con el PRD (ADR #6–#14), paleta Obsidian (ADR #15), demo solo en Bs (ADR #16–#17), `schema.prisma` (ADR #18)
+> **Última actualización:** 2026-11-18 — Paleta Obsidian + Electric Blue (ADR #21). Anterior: 2026-11-18 — Simulador: referencia USD a tasa BCV y Calculadora BCV bimodal (ADR #19). Antes: alineación con el PRD (ADR #6–#14), paleta Obsidian (ADR #15), demo solo en Bs (ADR #16–#17), `schema.prisma` (ADR #18)
 > **Responsable:** Equipo Vaivén (4 desarrolladores)
 >
 > **Jerarquía de fuentes:** en reglas de producto y de negocio manda el **PRD**. Este documento traduce el PRD a decisiones técnicas (stack, schema, constraints). Si encuentras una contradicción entre ambos, el PRD gana: corrige este archivo y registra el cambio en un ADR (§8).
@@ -132,44 +132,48 @@ vaiven-prototipo/
 
 ---
 
-## 4. Identidad Visual — Paleta Oficial (ADR #15)
+## 4. Identidad Visual — Paleta Oficial (ADR #21)
 
-Aprobada por los fundadores el 2026-11-17: **Obsidian Black + Cool White + Yellow Sun**, aplicada en toda la landing y en la demo. Los tokens viven en `src/index.css` (`@theme`).
+Aprobada por los fundadores el 2026-11-18: **Obsidian + Cool White + Electric Blue**, aplicada en toda la landing y en la demo. Sustituye por completo al Yellow Sun (ADR #15). Los tokens viven en `src/index.css` (`@theme`).
 
 | Token CSS (Tailwind @theme) | Hex | Uso |
 |---|---|---|
 | `--color-obsidian-950` | `#040405` | Footer, overlays |
 | `--color-obsidian-900` | `#09090B` | **★ Obsidian Black — fondo principal (landing + teléfono)** |
-| `--color-obsidian-800` | `#18181B` | Superficies elevadas / tarjetas oscuras |
-| `--color-obsidian-700` | `#27272A` | Bordes, divisores |
+| `--color-obsidian-850` | `#111114` | Tarjetas oscuras (`.surface`) |
+| `--color-obsidian-800` | `#18181B` | Superficies elevadas / hover de tarjetas |
+| `--color-obsidian-700` | `#27272A` | Bordes sutiles, divisores |
 | `--color-obsidian-600` | `#3F3F46` | Hover de superficies |
 | `--color-cloud-50` | `#F9FAFB` | Superficies claras |
 | `--color-cloud-100` | `#F3F4F6` | **★ Cool White — texto principal sobre oscuro y hojas claras del teléfono** |
 | `--color-cloud-300` | `#D1D5DB` | Texto en tarjetas |
 | `--color-cloud-400` | `#9CA3AF` | Texto secundario (7,8:1 sobre Obsidian) |
-| `--color-sun-300` | `#FFD866` | Outline de foco |
-| `--color-sun-400` | `#FFCB3D` | Hover del CTA |
-| `--color-sun-500` | `#FFC01A` | **★ Yellow Sun — CTAs, highlights, @usuario** |
-| `--color-sun-600` | `#E6A800` | Pressed del CTA |
+| `--color-electric-400` | `#60A5FA` | Texto destacado sobre oscuro (7,8:1), outline de foco |
+| `--color-electric-500` | `#3B82F6` | **★ Electric Blue — CTAs, logo, íconos, viñetas, divisores** |
+| `--color-electric-600` | `#2563EB` | **Fondo de botones con texto blanco** (5,17:1) / hover del acento |
+| `--color-electric-700` | `#1D4ED8` | Hover / activo de botones (6,7:1) |
+| `--color-electric-tint` | `rgb(59 130 246 / 0.12)` | Fondo suave de badges e íconos |
+| `--color-electric-line` | `rgb(59 130 246 / 0.25)` | Borde de badges y líneas divisorias |
 | `--color-success` | `#34D399` | Semántico: créditos / éxito |
 | `--color-danger` | `#F87171` | Semántico: error |
 
 **Reglas de uso**
 
-- Yellow Sun es escaso: 1 CTA primario por vista, `@usuario` y highlights. Texto sobre amarillo siempre en Obsidian (12:1); **nunca** texto blanco sobre amarillo (1,5:1).
+- Electric Blue es escaso: 1 CTA primario por vista, logo, íconos y highlights. Texto destacado sobre fondo oscuro en `electric-400` (no `500`).
+- Botones con texto blanco: fondo `electric-600` (`#2563EB`, 5,17:1 ✅ AA) y hover `electric-700` (`#1D4ED8`). **Nunca** texto blanco sobre `#3B82F6` (3,68:1). `#3B82F6` queda para logo, íconos, viñetas y divisores.
 - Neutrales: la escala `zinc` de Tailwind es la familia de Obsidian (`zinc-950` = `#09090B`) y se usa para grises intermedios.
 - Contraste mínimo 4,5:1 para texto: sobre Obsidian usar `zinc-400`/`cloud-400` o más claro; sobre Cool White usar `zinc-600` o más oscuro. **`zinc-500` no pasa en ninguno de los dos fondos.**
 - Las monedas no se distinguen por color (solo hay Bs en el MVP).
 
 ### Superficies y utilidades
 
-- `.surface` · `.surface-raised` · `.surface-sun` · `.btn-primary` (Yellow Sun + texto Obsidian) · `.btn-secondary` · `.text-muted` · `.text-highlight`.
+- `.surface` (`obsidian-850` + borde `obsidian-700`) · `.surface-raised` · `.surface-electric` (tint + line) · `.badge-electric` · `.divider-electric` (línea de acento entre secciones) · `.btn-primary` (`#2563EB` + texto blanco, hover `#1D4ED8`) · `.btn-secondary` · `.text-muted` · `.text-highlight` (`electric-400`).
 
 ### Estética del simulador (`PhoneSimulator.tsx` — Obsidian Edition)
 
 - Cabeceras, envío P2P, PIN y comprobante en **Obsidian** (`obsidian-900` / `obsidian-800`, bordes `zinc-800`).
 - Hojas inferiores (acciones rápidas, actividad, muro, Calculadora BCV / Dividir Cuenta, bottom sheets) en **Cool White** (`cloud-100`), con tarjetas internas en blanco puro.
-- CTAs de la vista Billetera (`Enviar Bs. X` y `Solicitar a amigos`) en **Yellow Sun**.
+- CTAs de la vista Billetera (`Enviar Bs. X` y `Solicitar a amigos`) en `#2563EB` con texto blanco (hover `#1D4ED8`). El resto del teléfono es monocromo.
 - **Solo Bolívares (ADR #19):** un único saldo en Bs, sin selector de moneda, sin conversión y sin recargas/retiros en USDT. Retiros gratis, sin opción Exprés. El USD aparece **solo como referencia BCV** (RN-02): línea `≈ $X USD · Ref. BCV` bajo el saldo de la tarjeta de Billetera y **Calculadora BCV** informativa (Bs ↔ USD) que puede llevar el monto en Bs al flujo de Enviar. La tasa demo vive en la constante `BCV_RATE` (Bs. céntimos por 1 USD) y de ella se deriva el umbral de cuatro ojos.
 - La segunda pestaña de la barra inferior (icono `Calculator`) abre la vista Billetera con un selector bimodal: **Calculadora BCV** (por defecto) ↔ **Dividir Cuenta** (con etiqueta "Fase 2", PRD §2.2). El atajo "Dividir" del Home abre directamente la pestaña de Dividir Cuenta.
 - **Mini-ledger en memoria:** saldos derivados de `LedgerEntry[]` en céntimos, `idempotencyKey` por operación, rechazo de referencias duplicadas, reserva inmediata de retiros, regla de cuatro ojos para recargas **y** retiros por encima del equivalente BCV de $50 (Bs. 11.822,50 a la tasa demo) y `WallPost` sin montos ni moneda.
@@ -584,3 +588,4 @@ CREATE TRIGGER audit_log_immutable BEFORE UPDATE OR DELETE ON "AuditLog"
 | 18 | 2026-11-17 | Se crea `backend/prisma/schema.prisma` + `constraints.sql` con `Friendship`, cuentas internas del sistema y `RejectionReason` | Aprobado por los fundadores. Adelanta el primer entregable del Sprint 1 |
 | 19 | 2026-11-18 | **Simulador:** vuelve el USD **solo como referencia BCV** (RN-02): equivalente `≈ $X USD · Ref. BCV` bajo el saldo de Billetera y **Calculadora BCV** informativa en una vista bimodal con *Dividir Cuenta* (etiquetada "Fase 2"). Constante `BCV_RATE` como fuente única de la tasa demo; el umbral de cuatro ojos se deriva de ella. Icono de la pestaña: `Calculator`. Sigue sin haber saldo USD, envíos USD ni conversión (RN-01, RN-04) | Petición explícita alineada con el PRD (RN-01, RN-02, RN-04), que prevalece. Revierte parcialmente el ADR #17 **solo en el simulador**; los textos de la landing no se tocan en este paso |
 | 20 | 2026-11-18 | **Landing + Simulador:** nuevo copy del Hero (H1 directo, subtítulo sin tecnicismos, único CTA `"Únete a la Beta →"` + 3 beneficios), pitch narrativo en 3 actos en `Features.tsx`, eliminación de toda mención a `"Pago Móvil"` en la landing y **regla de velocidad del PIN en `PhoneSimulator.tsx`** (envío directo sin PIN a amigos agendados; PIN de 6 dígitos solo para destinatarios no agendados y retiros) | Priorizar conversión, claridad narrativa y velocidad de pago entre amigos; el PRD se actualizará posteriormente para reflejar la regla de velocidad del PIN |
+| 21 | 2026-11-18 | **Paleta Obsidian + Electric Blue** (`#3B82F6` / hover `#2563EB` / texto `#60A5FA`) sustituye por completo al Yellow Sun en landing y demo; botones en `#2563EB` (hover `#1D4ED8`) para cumplir AA con texto blanco; tokens `electric-*`, tarjetas `#111114`. Se quita el pitch de 3 actos y se añade la línea de acento sobre Características (`.divider-electric`, misma que Seguridad) | Petición de los fundadores. Supera la parte de acento del ADR #15 |

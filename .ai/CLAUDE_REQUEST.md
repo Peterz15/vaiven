@@ -4,7 +4,26 @@
 
 ---
 
-## Auditoría Activa: Landing (Hero + Pitch Narrativo en 3 Actos) + Regla de velocidad para el PIN en `PhoneSimulator.tsx` (ADR #20)
+## Auditoría Activa: Paleta Obsidian + Electric Blue y retiro del pitch de 3 actos (ADR #21)
+
+```
+Actúa como Auditor Senior de Frontend Fintech (React 19 + TypeScript estricto + Tailwind v4). Revisa la migración de paleta de la landing de "Vaivén".
+
+CONTEXTO: la paleta pasó de Yellow Sun a Electric Blue: acento #3B82F6, hover #2563EB, texto destacado #60A5FA, tintes rgb(59 130 246 / 0.12) y bordes rgb(59 130 246 / 0.25), sobre Obsidian #09090B con tarjetas #111114 y bordes #27272A. Tokens en src/index.css (@theme). Se quitó el pitch de 3 actos de Features y se añadió una línea de acento superior idéntica a la de Seguridad.
+
+ARCHIVOS: src/index.css, src/App.tsx, src/components/{Navbar,Hero,Features,Security,Footer,PhoneSimulator}.tsx, public/favicon.svg
+
+REVISA:
+1. Residuos: ¿queda algún color amarillo/dorado (clases, hex, rgba) en código o SVG?
+2. Contraste WCAG AA: los CTAs usan texto blanco sobre #2563EB (5,17:1, hover #1D4ED8); confirma que ningún texto blanco quede sobre #3B82F6 (3,68:1) salvo el glifo del logo; texto electric-400 sobre tarjetas #111114/#18181B; foco visible.
+3. Consistencia: ¿todos los acentos usan los tokens electric-* o hay hex sueltos? ¿Las dos líneas divisorias comparten la misma utilidad?
+4. Espaciado vertical tras quitar el pitch (Hero → Características → Seguridad).
+5. Que no cambiaran textos ni lógica del Hero, PhoneSimulator, Seguridad ni Hoja de Ruta.
+
+FORMATO: 🔴 Crítico / 🟡 Medio / 🟢 Sugerencia — Archivo:Línea — Problema — Solución concreta.
+```
+
+## Auditoría anterior: Landing (Hero + Pitch Narrativo en 3 Actos) + Regla de velocidad para el PIN en `PhoneSimulator.tsx` (ADR #20)
 
 ```
 Actúa como Auditor Senior de Frontend Fintech (React 19 + TypeScript estricto + Tailwind CSS v4) y Product UX Reviewer. Revisa la actualización de la Landing Page y la nueva regla de velocidad del PIN en `PhoneSimulator.tsx` para "Vaivén".

@@ -2,11 +2,12 @@
 @import "tailwindcss";
 
 @theme {
-  /* ── Marca: Obsidian Black (base) — ADR #15 ── */
+  /* ── Marca: Obsidian (base) — ADR #19 ── */
   --color-obsidian-950: #040405;   /* footer, overlays */
-  --color-obsidian-900: #09090B;   /* ★ Obsidian Black — fondo principal (landing + demo) */
-  --color-obsidian-800: #18181B;   /* superficies / tarjetas */
-  --color-obsidian-700: #27272A;   /* bordes, divisores */
+  --color-obsidian-900: #09090B;   /* ★ Obsidian — fondo principal (landing + demo) */
+  --color-obsidian-850: #111114;   /* tarjetas oscuras */
+  --color-obsidian-800: #18181B;   /* superficies elevadas / hover de tarjetas */
+  --color-obsidian-700: #27272A;   /* bordes sutiles, divisores */
   --color-obsidian-600: #3F3F46;   /* hover de superficies */
 
   /* ── Marca: Cool White (soporte) ── */
@@ -15,11 +16,13 @@
   --color-cloud-300: #D1D5DB;  /* texto en tarjetas */
   --color-cloud-400: #9CA3AF;  /* texto secundario (mín. permitido sobre obsidian, 7.8:1) */
 
-  /* ── Marca: Yellow Sun (acento) ── */
-  --color-sun-300: #FFD866;    /* hover suave / outline de foco */
-  --color-sun-400: #FFCB3D;    /* hover del CTA */
-  --color-sun-500: #FFC01A;    /* ★ Yellow Sun — CTA, highlights */
-  --color-sun-600: #E6A800;    /* pressed */
+  /* ── Marca: Electric Blue (acento) — ADR #19 ── */
+  --color-electric-400: #60A5FA;   /* texto destacado sobre fondo oscuro (7,8:1) */
+  --color-electric-500: #3B82F6;   /* ★ Electric Blue — CTA, logo, íconos, divisores */
+  --color-electric-600: #2563EB;   /* fondo de botones con texto blanco (5,17:1) / hover del acento */
+  --color-electric-700: #1D4ED8;   /* hover / activo de botones (6,7:1) */
+  --color-electric-tint: rgb(59 130 246 / 0.12);  /* fondo suave de badges e íconos */
+  --color-electric-line: rgb(59 130 246 / 0.25);  /* borde de badges / divisores */
 
   /* ── Semánticos (no marca) ── */
   --color-success: #34D399;
@@ -39,31 +42,41 @@ body {
 
 /* ── Superficies ──────────────────────────────────── */
 .surface {
-  @apply bg-obsidian-800/70 border border-white/[0.08] rounded-2xl;
+  @apply bg-obsidian-850 border border-obsidian-700 rounded-2xl;
 }
 
 .surface-raised {
-  @apply bg-obsidian-800 border border-white/[0.12] rounded-2xl shadow-lg shadow-black/30;
+  @apply bg-obsidian-800 border border-obsidian-700 rounded-2xl shadow-lg shadow-black/30;
 }
 
-.surface-sun {
-  @apply bg-sun-500/[0.08] border border-sun-500/25 rounded-2xl;
+.surface-electric {
+  @apply bg-electric-tint border border-electric-line rounded-2xl;
+}
+
+/* Badge / chip de acento */
+.badge-electric {
+  @apply bg-electric-tint border border-electric-line text-electric-400;
+}
+
+/* Línea divisoria de acento entre secciones */
+.divider-electric {
+  @apply absolute top-0 left-1/2 -translate-x-1/2 w-2/3 h-px bg-gradient-to-r from-transparent via-electric-line to-transparent;
 }
 
 /* ── Botones ──────────────────────────────────────── */
 .btn-primary {
   @apply inline-flex items-center justify-center gap-2 rounded-full px-7 py-3.5
-         bg-sun-500 text-obsidian-900 font-bold text-sm
-         hover:bg-sun-400 active:bg-sun-600 active:scale-[0.97] transition
-         shadow-lg shadow-sun-500/20
-         focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-300;
+         bg-electric-600 text-white font-bold text-sm
+         hover:bg-electric-700 active:bg-electric-700 active:scale-[0.97] transition
+         shadow-lg shadow-electric-500/20
+         focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-electric-400;
 }
 
 .btn-secondary {
   @apply inline-flex items-center justify-center gap-2 rounded-full px-7 py-3.5
          border border-cloud-100/20 text-cloud-100 font-medium text-sm
          hover:bg-white/[0.06] transition
-         focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-300;
+         focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-electric-400;
 }
 
 /* ── Texto ────────────────────────────────────────── */
@@ -72,7 +85,7 @@ body {
 }
 
 .text-highlight {
-  @apply text-sun-500;
+  @apply text-electric-400;
 }
 
 /* ── Phone simulator (Obsidian Edition — ADR #15/#16) ── */
@@ -134,9 +147,9 @@ body {
   50%      { transform: translateY(-10px); }
 }
 
-@keyframes pulse-sun {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 192, 26, 0.4); }
-  50%      { box-shadow: 0 0 0 12px rgba(255, 192, 26, 0); }
+@keyframes pulse-electric {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.4); }
+  50%      { box-shadow: 0 0 0 12px rgba(59, 130, 246, 0); }
 }
 
 @keyframes slide-up {
@@ -153,8 +166,8 @@ body {
   animation: float 5s ease-in-out infinite;
 }
 
-.animate-pulse-sun {
-  animation: pulse-sun 2.5s ease-in-out infinite;
+.animate-pulse-electric {
+  animation: pulse-electric 2.5s ease-in-out infinite;
 }
 
 .animate-slide-up {

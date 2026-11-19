@@ -25,13 +25,13 @@ export default function Navbar() {
           <a
             href="#top"
             aria-label="Vaivén, inicio"
-            className="flex items-center gap-2.5 group focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-300 rounded-lg"
+            className="flex items-center gap-2.5 group focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-electric-400 rounded-lg"
           >
-            <div className="w-9 h-9 rounded-xl bg-sun-500 flex items-center justify-center shadow-lg shadow-sun-500/20 group-hover:bg-sun-400 transition-colors">
-              <span className="text-lg font-extrabold text-obsidian-900 leading-none">V</span>
+            <div className="w-9 h-9 rounded-xl bg-electric-500 flex items-center justify-center shadow-lg shadow-electric-500/20 group-hover:bg-electric-600 transition-colors">
+              <span className="text-lg font-extrabold text-white leading-none">V</span>
             </div>
             <span className="text-xl font-bold tracking-tight text-cloud-100">
-              Vai<span className="text-sun-500">vén</span>
+              Vai<span className="text-electric-400">vén</span>
             </span>
           </a>
 
@@ -39,23 +39,23 @@ export default function Navbar() {
           <div className="hidden md:flex items-center gap-8">
             <a
               href="#features"
-              className="text-sm text-cloud-400 hover:text-cloud-100 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-300 rounded"
+              className="text-sm text-cloud-400 hover:text-cloud-100 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-electric-400 rounded"
             >
               Características
             </a>
             <a
               href="#security"
-              className="text-sm text-cloud-400 hover:text-cloud-100 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-300 rounded"
+              className="text-sm text-cloud-400 hover:text-cloud-100 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-electric-400 rounded"
             >
               Seguridad
             </a>
             <a
               href="#simulator"
-              className="text-sm text-cloud-400 hover:text-cloud-100 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-300 rounded"
+              className="text-sm text-cloud-400 hover:text-cloud-100 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-electric-400 rounded"
             >
               Demo
             </a>
-            <button className="px-5 py-2 rounded-full bg-sun-500 hover:bg-sun-400 active:bg-sun-600 text-obsidian-900 text-sm font-bold transition-all shadow-lg shadow-sun-500/20 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-300">
+            <button className="px-5 py-2 rounded-full bg-electric-600 hover:bg-electric-700 active:bg-electric-700 text-white text-sm font-bold transition-all shadow-lg shadow-electric-500/20 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-electric-400">
               Únete a la Beta
             </button>
           </div>
@@ -65,7 +65,7 @@ export default function Navbar() {
             onClick={() => setMenuOpen(!menuOpen)}
             aria-label={menuOpen ? 'Cerrar menú' : 'Abrir menú'}
             aria-expanded={menuOpen}
-            className="md:hidden p-2 text-cloud-300 hover:text-cloud-100 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun-300 rounded-lg"
+            className="md:hidden p-2 text-cloud-300 hover:text-cloud-100 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-electric-400 rounded-lg"
           >
             {menuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
@@ -97,7 +97,7 @@ export default function Navbar() {
             >
               Demo
             </a>
-            <button className="w-full mt-2 px-5 py-2.5 rounded-full bg-sun-500 hover:bg-sun-400 active:bg-sun-600 text-obsidian-900 text-sm font-bold transition-all active:scale-95">
+            <button className="w-full mt-2 px-5 py-2.5 rounded-full bg-electric-600 hover:bg-electric-700 active:bg-electric-700 text-white text-sm font-bold transition-all active:scale-95">
               Únete a la Beta
             </button>
           </div>

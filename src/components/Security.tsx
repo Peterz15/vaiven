@@ -57,18 +57,18 @@ export default function Security() {
   return (
     <section id="security" className="py-24 relative">
       {/* Subtle divider glow */}
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-2/3 h-px bg-gradient-to-r from-transparent via-sun-500/25 to-transparent" />
+      <div className="divider-electric" aria-hidden="true" />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col lg:flex-row gap-16 items-start">
           {/* Left – intro */}
           <div className="lg:w-[380px] lg:sticky lg:top-24 shrink-0">
-            <p className="text-sun-500 text-sm font-semibold uppercase tracking-wider mb-3">
+            <p className="text-electric-400 text-sm font-semibold uppercase tracking-wider mb-3">
               Seguridad Fintech
             </p>
             <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-cloud-100 mb-4">
               Construida para{' '}
-              <span className="text-sun-500">
+              <span className="text-electric-400">
                 Venezuela
               </span>
             </h2>
@@ -79,18 +79,18 @@ export default function Security() {
             </p>
 
             {/* Highlight card */}
-            <div className="p-5 surface-sun">
+            <div className="p-5 surface-electric">
               <div className="flex items-center gap-3 mb-3">
-                <div className="w-10 h-10 rounded-xl bg-sun-500/20 flex items-center justify-center">
-                  <ShieldCheck className="w-5 h-5 text-sun-500" />
+                <div className="w-10 h-10 rounded-xl bg-electric-tint flex items-center justify-center">
+                  <ShieldCheck className="w-5 h-5 text-electric-400" />
                 </div>
                 <div>
                   <p className="text-sm font-bold text-cloud-100">Blindaje Social</p>
-                  <p className="text-[11px] text-sun-300">Privacidad por diseño</p>
+                  <p className="text-[11px] text-electric-400">Privacidad por diseño</p>
                 </div>
               </div>
               <p className="text-xs text-cloud-300 leading-relaxed">
-                El muro solo muestra quién le pagó a quién y la nota: <span className="text-sun-500 font-medium">nunca el monto</span>.
+                El muro solo muestra quién le pagó a quién y la nota: <span className="text-electric-400 font-medium">nunca el monto</span>.
                 Por defecto lo ven solo sus amigos en común, y cualquier pago puede marcarse como
                 <span className="text-cloud-100 font-medium"> privado</span> antes de confirmarlo.
               </p>
@@ -102,9 +102,9 @@ export default function Security() {
             {items.map((item, i) => (
               <div
                 key={i}
-                className="group p-5 surface hover:bg-obsidian-800 transition-all duration-300 hover:border-sun-500/20"
+                className="group p-5 surface hover:bg-obsidian-800 transition-all duration-300 hover:border-electric-line"
               >
-                <div className="w-10 h-10 rounded-xl bg-sun-500/10 text-sun-500 flex items-center justify-center mb-3 group-hover:bg-sun-500/20 transition-colors">
+                <div className="w-10 h-10 rounded-xl bg-electric-tint text-electric-400 flex items-center justify-center mb-3 group-hover:bg-electric-500/20 transition-colors">
                   {item.icon}
                 </div>
                 <h3 className="text-sm font-bold text-cloud-100 mb-1.5">{item.title}</h3>

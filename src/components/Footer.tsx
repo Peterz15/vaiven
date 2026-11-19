@@ -25,7 +25,7 @@ export default function Footer() {
                 <div
                   className={`px-4 py-2 rounded-full text-xs font-semibold transition-all ${
                     phase.status === 'current'
-                      ? 'bg-sun-500/15 text-sun-500 ring-1 ring-sun-500/35 shadow-lg shadow-sun-500/10'
+                      ? 'bg-electric-tint text-electric-400 ring-1 ring-electric-line shadow-lg shadow-electric-500/10'
                       : 'surface text-cloud-400'
                   }`}
                 >
@@ -44,19 +44,19 @@ export default function Footer() {
         <div className="flex flex-col sm:flex-row items-center justify-between gap-6 pt-8 border-t border-white/[0.08]">
           {/* Logo */}
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-sun-500 flex items-center justify-center shadow-lg shadow-sun-500/20">
-              <span className="text-base font-extrabold text-obsidian-900 leading-none">V</span>
+            <div className="w-8 h-8 rounded-lg bg-electric-500 flex items-center justify-center shadow-lg shadow-electric-500/20">
+              <span className="text-base font-extrabold text-white leading-none">V</span>
             </div>
             <span className="text-lg font-bold tracking-tight text-cloud-100">
-              Vai<span className="text-sun-500">vén</span>
+              Vai<span className="text-electric-400">vén</span>
             </span>
           </div>
 
           {/* Status */}
           <div className="flex items-center gap-2">
             <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-sun-400 opacity-75" />
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-sun-500" />
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-electric-600 opacity-75" />
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-electric-500" />
             </span>
             <span className="text-xs text-cloud-400">
               En construcción — La red social de pagos de Venezuela

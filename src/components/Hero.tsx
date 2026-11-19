@@ -15,15 +15,15 @@ export default function Hero() {
           {/* ── Left: Copy ── */}
           <div className="flex-1 text-center lg:text-left max-w-xl">
             {/* Badge */}
-            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full surface text-xs text-sun-500 font-medium mb-6">
-              <span className="w-1.5 h-1.5 rounded-full bg-sun-500 animate-pulse" />
+            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full badge-electric text-xs font-medium mb-6">
+              <span className="w-1.5 h-1.5 rounded-full bg-electric-500 animate-pulse" />
               Beta cerrada · Venezuela
             </div>
 
             {/* Headline */}
             <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold leading-[1.1] tracking-tight text-cloud-100 mb-6">
               Envía dinero a tus amigos{' '}
-              <span className="text-sun-500">al instante</span> y sin comisiones.
+              <span className="text-electric-400">al instante</span> y sin comisiones.
             </h1>
 
             <p className="text-base sm:text-lg text-cloud-400 leading-relaxed mb-8 max-w-lg mx-auto lg:mx-0">
@@ -43,7 +43,7 @@ export default function Hero() {
             <ul className="mt-8 flex flex-wrap items-center justify-center lg:justify-start gap-x-5 gap-y-2 text-sm text-cloud-300">
               {benefits.map((benefit) => (
                 <li key={benefit} className="flex items-center gap-2">
-                  <span className="w-1.5 h-1.5 rounded-full bg-sun-500" aria-hidden="true" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-electric-500" aria-hidden="true" />
                   {benefit}
                 </li>
               ))}

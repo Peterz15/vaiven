@@ -1,11 +1,35 @@
 # Handoff — Estado del Proyecto Vaivén
 
 > **Última actualización:** 2026-11-18
-> **Actualizado por:** Antigravity — Nuevo Hero + Pitch Narrativo en 3 Actos + Regla de velocidad para el PIN en `PhoneSimulator.tsx` (ADR #20)
+> **Actualizado por:** Claude (Opus 5.5) — Paleta Obsidian + Electric Blue y retiro del pitch de 3 actos (ADR #21)
 
 ---
 
 ## ✅ Listo para Revisión
+
+### 000. Paleta Obsidian + Electric Blue, sin pitch de 3 actos (ADR #21)
+
+| Campo | Detalle |
+|---|---|
+| **Rama** | `develop` (sin commit) |
+| **Fecha** | 2026-11-18 |
+| **Verificación** | `tsc -b` ✅ · `npm run build` ✅ · `oxlint` sin errores (1 warning `react(refs)` preexistente) · navegador: 0 elementos con color amarillo, divisores idénticos (1 px, 2/3 de ancho, `py-24` en ambas secciones), consola limpia |
+
+```
+src/index.css                 — Tokens electric-400/500/600, electric-tint, electric-line, obsidian-850;
+                                 utilidades .surface-electric, .badge-electric, .divider-electric; .btn-primary azul + texto blanco
+src/components/Features.tsx   — Eliminado el pitch de 3 actos (storyActs) y sus íconos; encabezado → grilla de 6 tarjetas;
+                                 nueva línea de acento superior (.divider-electric)
+src/components/{Navbar,Hero,Security,Footer}.tsx, App.tsx — Logo, CTAs, highlights, badge, viñetas, íconos, tarjeta
+                                 "Blindaje Social", paso activo de la hoja de ruta, punto del footer y glow de fondo en azul
+src/components/PhoneSimulator.tsx — CTAs de Billetera en azul con texto blanco; outlines de foco en electric-400
+public/favicon.svg            — "V" en #3B82F6
+```
+
+| Puntos críticos | |
+|---|---|
+| Contraste del CTA | ✅ Resuelto: los 5 botones con texto blanco usan `#2563EB` (5,17:1) y hover `#1D4ED8` (aprobado por los fundadores). El logo "V" sigue en `#3B82F6` (glifo grande de marca) |
+| Regla de PIN (ADR #20) | Saltar el PIN para contactos agendados contradice PRD §5.2 paso 4 (PIN en todo envío). Revisar con los fundadores |
 
 ### 00. Landing (Hero + Pitch Narrativo en 3 Actos) + Regla de velocidad para el PIN (ADR #20)
 
