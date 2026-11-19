@@ -4,7 +4,83 @@
 
 ---
 
-## Auditoría Activa: Demo y landing solo en Bs + paleta Obsidian + `schema.prisma` (ADR #15–#18)
+## Auditoría Activa: Landing (Hero + Pitch Narrativo en 3 Actos) + Regla de velocidad para el PIN en `PhoneSimulator.tsx` (ADR #20)
+
+```
+Actúa como Auditor Senior de Frontend Fintech (React 19 + TypeScript estricto + Tailwind CSS v4) y Product UX Reviewer. Revisa la actualización de la Landing Page y la nueva regla de velocidad del PIN en `PhoneSimulator.tsx` para "Vaivén".
+
+CAMBIOS IMPLEMENTADOS (ADR #20):
+1. **Hero Section (`src/components/Hero.tsx`):**
+   - H1: "Envía dinero a tus amigos al instante y sin comisiones." ("al instante" resaltado en Yellow Sun `text-sun-500`).
+   - Subtítulo: "Olvídate de pedir datos bancarios ni enviar captures. Eliges a tu amigo, escribes el monto y el dinero llega en menos de un segundo."
+   - Único botón CTA: "Únete a la Beta →" (eliminado el botón secundario "Probar demo").
+   - 3 beneficios cortos debajo del botón: "Envío en menos de 1 segundo", "0% de comisión entre amigos", "Muro social sin mostrar montos".
+   - Cero menciones a "Pago Móvil", "bolívares", "@usuario" ni al PIN.
+2. **Pitch Narrativo en 3 Actos (`src/components/Features.tsx`) y limpieza de la Landing (`Security.tsx`, `Footer.tsx`, `index.html`):**
+   - Acto 1 (El problema), Acto 2 (La fricción) y Acto 3 (La solución con gancho) integrados en la sección de propuesta de valor.
+   - Eliminada cualquier mención residual a "Pago Móvil", "bolívares", "@usuario" o "billetera dual" en los textos de la landing.
+3. **Regla de velocidad para el PIN de 6 dígitos (`src/components/PhoneSimulator.tsx`):**
+   - Función `isSavedFriend(username)` comprueba si el destinatario pertenece a la lista de amigos agendados (`CONTACTS`).
+   - Si el destinatario está agendado (`@carlos`, `@mariana`, `@aldemar`, `@cesar`, `@erika`), el envío se ejecuta directo sin pedir el PIN de 6 dígitos.
+   - Si el destinatario NO está agendado (ej. `@luisa`, `@jose`, `@valentina` buscados en el directorio), se solicita el PIN de 6 dígitos antes de procesar.
+
+ARCHIVOS A REVISAR:
+[Pegar aquí: src/components/Hero.tsx, src/components/Features.tsx, src/components/Security.tsx, src/components/Footer.tsx, index.html, src/components/PhoneSimulator.tsx]
+
+REVISA ESPECÍFICAMENTE:
+1. **Cumplimiento del Copy y Restricciones:**
+   - ¿Coinciden palabra por palabra el H1, subtítulo, beneficios del Hero y los 3 actos del pitch narrativo?
+   - ¿Queda alguna mención residual a "Pago Móvil", "bolívares", "@usuario" o "billetera dual" en los textos de la landing?
+2. **Lógica y Seguridad del PIN (`PhoneSimulator.tsx`):**
+   - ¿Existe algún caso borde donde un destinatario no agendado pueda saltarse el PIN de 6 dígitos, o donde una solicitud (`mode === 'request'`) pida PIN por error?
+   - ¿Se mantienen intactas la idempotencia (`idempotencyKey`), la prohibición de saldos negativos y el blindaje de montos en el muro social?
+3. **Contraste, Accesibilidad y Responsive Design:**
+   - ¿Todas las tarjetas del Pitch Narrativo en 3 Actos y del Hero cumplen contraste WCAG AA/AAA con la paleta Obsidian / Cool White / Yellow Sun?
+
+FORMATO DE RESPUESTA:
+Para cada hallazgo: 🔴 Crítico / 🟡 Medio / 🟢 Sugerencia · archivo y línea aproximada · explicación · solución accionable en código.
+```
+
+---
+
+## Auditoría anterior: Simulador — referencia USD a tasa BCV + Calculadora BCV bimodal (ADR #19)
+
+```
+Actúa como Auditor Senior de Frontend Fintech (React 19 + TypeScript estricto + Tailwind CSS v4). Revisa el último cambio en el simulador interactivo de "Vaivén" (PWA de pagos P2P sociales para Venezuela).
+
+REGLAS DEL PRD QUE DEBEN CUMPLIRSE:
+- RN-01: el MVP tiene una única billetera en Bs. NO hay saldo en USD ni envíos en USD.
+- RN-02: el equivalente en USD de un monto en Bs se muestra SOLO como referencia, a tasa BCV.
+- RN-04: NO hay conversión de saldos entre monedas. La tasa BCV solo sirve para mostrar equivalencias y para los umbrales en USD (RN-17: cuatro ojos por encima de $50).
+- Split Bill está fuera del MVP (PRD §2.2, Fase 2); se mantiene en la demo con etiqueta "Fase 2".
+- Montos siempre en enteros (céntimos). Nada de floats para dinero. El muro social nunca muestra montos ni moneda.
+
+QUÉ CAMBIÓ (solo src/components/PhoneSimulator.tsx):
+1. Constante `BCV_RATE = 236_45` (Bs. céntimos por 1 USD) como fuente única de la tasa demo. `FOUR_EYES_THRESHOLD_MINOR` ahora se deriva de ella (50 USD → Bs. 11.822,50).
+2. Helpers enteros `bsToUsdMinor`, `usdToBsMinor`, `formatUsdRef`, `formatReference`.
+3. Tarjeta de Billetera: debajo del saldo en Bs muestra "≈ $X USD · Ref. BCV", derivado del mini-ledger en cada render (respeta "ocultar saldos").
+4. Vista Billetera bimodal con selector superior: "Calculadora BCV" (por defecto; componente `BcvCalculator`) ↔ "Dividir Cuenta" (`SplitBillPanel`, etiqueta "Fase 2").
+   - La calculadora acepta Bs o USD, muestra el equivalente y un botón "Enviar Bs. X" que abre el flujo de Enviar con el monto EN Bs (`openSend(null, 'send', bsMinor)`).
+5. Barra inferior: la 2.ª pestaña usa el icono `Calculator` (abre la Calculadora); el atajo "Dividir" del Home abre directamente Dividir Cuenta.
+
+ARCHIVOS A REVISAR:
+[Pegar aquí: src/components/PhoneSimulator.tsx, .ai/PRD.md §2 y §4.1, .ai/ARCHITECTURE.md §4 y ADR #17 / #19]
+
+REVISA ESPECÍFICAMENTE:
+1. Cumplimiento RN-01 / RN-04: ¿existe alguna ruta en la que el USD acabe como saldo, como moneda de un envío, en un `LedgerEntry` o en un comprobante? ¿La calculadora puede alterar el ledger?
+2. Aritmética: precisión y redondeo de `bsToUsdMinor` / `usdToBsMinor` (¿floor es lo correcto?), riesgo de overflow con el máximo de 9 dígitos enteros, y que el monto en Bs entregado a "Enviar" desde una entrada en USD sea exactamente el mostrado en el botón.
+3. Coherencia: ¿el umbral derivado de cuatro ojos sigue siendo Bs. 11.822,50 y se aplica igual que antes a recargas y retiros?
+4. Casos borde: monto 0, "0.", valores muy pequeños (Bs. 0,01 → $0,00), alternar Bs/USD con monto escrito, "ocultar saldos" activo, volver a la Billetera desde la barra vs. desde el atajo "Dividir".
+5. Accesibilidad y UX: roles `tablist`/`tab`/`tabpanel` y `radiogroup`/`radio`, estado `disabled` del botón, legibilidad del texto "Ref. BCV" sobre `obsidian-800` (WCAG AA).
+6. Copy: que quede claro que el USD es solo referencia y que los envíos son siempre en Bs.
+
+FORMATO DE RESPUESTA:
+Para cada hallazgo: 🔴 Crítico / 🟡 Medio / 🟢 Sugerencia · función y línea aproximada · explicación · solución con el bloque de código exacto de reemplazo.
+```
+
+---
+
+## Auditoría anterior: Demo y landing solo en Bs + paleta Obsidian + `schema.prisma` (ADR #15–#18)
 
 ```
 Actúa como Auditor Senior de Código Fintech (React 19 + TypeScript estricto + Tailwind v4 + Prisma 6/PostgreSQL). Revisa los cambios recientes de "Vaivén", una PWA de pagos P2P sociales para Venezuela.

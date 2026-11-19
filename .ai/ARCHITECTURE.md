@@ -1,6 +1,6 @@
 # Arquitectura de Vaivén — Documento Maestro
 
-> **Última actualización:** 2026-11-17 — Alineado con el PRD (ADR #6–#14), paleta oficial Obsidian (ADR #15), demo solo en Bs (ADR #16–#17) y `schema.prisma` creado (ADR #18)
+> **Última actualización:** 2026-11-18 — Simulador: referencia USD a tasa BCV y Calculadora BCV bimodal (ADR #19). Antes: alineación con el PRD (ADR #6–#14), paleta Obsidian (ADR #15), demo solo en Bs (ADR #16–#17), `schema.prisma` (ADR #18)
 > **Responsable:** Equipo Vaivén (4 desarrolladores)
 >
 > **Jerarquía de fuentes:** en reglas de producto y de negocio manda el **PRD**. Este documento traduce el PRD a decisiones técnicas (stack, schema, constraints). Si encuentras una contradicción entre ambos, el PRD gana: corrige este archivo y registra el cambio en un ADR (§8).
@@ -168,10 +168,12 @@ Aprobada por los fundadores el 2026-11-17: **Obsidian Black + Cool White + Yello
 ### Estética del simulador (`PhoneSimulator.tsx` — Obsidian Edition)
 
 - Cabeceras, envío P2P, PIN y comprobante en **Obsidian** (`obsidian-900` / `obsidian-800`, bordes `zinc-800`).
-- Hojas inferiores (acciones rápidas, actividad, muro, Dividir Cuenta, bottom sheets) en **Cool White** (`cloud-100`), con tarjetas internas en blanco puro.
-- CTA de *Dividir Cuenta* (`Solicitar a amigos`) en **Yellow Sun**.
-- **Solo Bolívares:** un saldo en Bs, sin selector de moneda, sin calculadora BCV y sin recargas/retiros en USDT. Retiros gratis, sin opción Exprés.
-- **Mini-ledger en memoria:** saldos derivados de `LedgerEntry[]` en céntimos, `idempotencyKey` por operación, rechazo de referencias duplicadas, reserva inmediata de retiros, regla de cuatro ojos para recargas **y** retiros por encima de Bs. 11.822,50 (equivalente demo de $50) y `WallPost` sin montos ni moneda.
+- Hojas inferiores (acciones rápidas, actividad, muro, Calculadora BCV / Dividir Cuenta, bottom sheets) en **Cool White** (`cloud-100`), con tarjetas internas en blanco puro.
+- CTAs de la vista Billetera (`Enviar Bs. X` y `Solicitar a amigos`) en **Yellow Sun**.
+- **Solo Bolívares (ADR #19):** un único saldo en Bs, sin selector de moneda, sin conversión y sin recargas/retiros en USDT. Retiros gratis, sin opción Exprés. El USD aparece **solo como referencia BCV** (RN-02): línea `≈ $X USD · Ref. BCV` bajo el saldo de la tarjeta de Billetera y **Calculadora BCV** informativa (Bs ↔ USD) que puede llevar el monto en Bs al flujo de Enviar. La tasa demo vive en la constante `BCV_RATE` (Bs. céntimos por 1 USD) y de ella se deriva el umbral de cuatro ojos.
+- La segunda pestaña de la barra inferior (icono `Calculator`) abre la vista Billetera con un selector bimodal: **Calculadora BCV** (por defecto) ↔ **Dividir Cuenta** (con etiqueta "Fase 2", PRD §2.2). El atajo "Dividir" del Home abre directamente la pestaña de Dividir Cuenta.
+- **Mini-ledger en memoria:** saldos derivados de `LedgerEntry[]` en céntimos, `idempotencyKey` por operación, rechazo de referencias duplicadas, reserva inmediata de retiros, regla de cuatro ojos para recargas **y** retiros por encima del equivalente BCV de $50 (Bs. 11.822,50 a la tasa demo) y `WallPost` sin montos ni moneda.
+- **Regla de velocidad para el PIN en la demo (ADR #20):** los envíos P2P a contactos agendados en la lista de amigos (`CONTACTS`) se ejecutan al instante sin pedir el PIN de 6 dígitos; el PIN se solicita únicamente para destinatarios no agendados (ej. `@luisa`, `@jose`, `@valentina`) y para retiros.
 
 ---
 
@@ -580,3 +582,5 @@ CREATE TRIGGER audit_log_immutable BEFORE UPDATE OR DELETE ON "AuditLog"
 | 16 | 2026-11-17 | Simulador "Monochrome Edition" con mini-ledger derivado (Antigravity), ahora con Cool White en las hojas claras y Yellow Sun en el CTA | 4 vistas interactivas que respetan las reglas de negocio en la demo |
 | 17 | 2026-11-17 | La demo y la landing **solo en Bs**: se eliminan las tarjetas duales, el selector USD/Bs, la Calculadora de referencia BCV, las recargas/retiros en USDT y el **Retiro Exprés** (los retiros son gratis, con tiempo estimado < 10 min según el SLA del PRD). Se conserva *Dividir Cuenta* | Petición de los fundadores (no mencionar dólares/USD/billetera dual). Sustituye a la "Vista Bimodal" de Antigravity. *Split Bill* sigue siendo Fase 2 en el PRD pero se mantiene en la demo por decisión de los fundadores |
 | 18 | 2026-11-17 | Se crea `backend/prisma/schema.prisma` + `constraints.sql` con `Friendship`, cuentas internas del sistema y `RejectionReason` | Aprobado por los fundadores. Adelanta el primer entregable del Sprint 1 |
+| 19 | 2026-11-18 | **Simulador:** vuelve el USD **solo como referencia BCV** (RN-02): equivalente `≈ $X USD · Ref. BCV` bajo el saldo de Billetera y **Calculadora BCV** informativa en una vista bimodal con *Dividir Cuenta* (etiquetada "Fase 2"). Constante `BCV_RATE` como fuente única de la tasa demo; el umbral de cuatro ojos se deriva de ella. Icono de la pestaña: `Calculator`. Sigue sin haber saldo USD, envíos USD ni conversión (RN-01, RN-04) | Petición explícita alineada con el PRD (RN-01, RN-02, RN-04), que prevalece. Revierte parcialmente el ADR #17 **solo en el simulador**; los textos de la landing no se tocan en este paso |
+| 20 | 2026-11-18 | **Landing + Simulador:** nuevo copy del Hero (H1 directo, subtítulo sin tecnicismos, único CTA `"Únete a la Beta →"` + 3 beneficios), pitch narrativo en 3 actos en `Features.tsx`, eliminación de toda mención a `"Pago Móvil"` en la landing y **regla de velocidad del PIN en `PhoneSimulator.tsx`** (envío directo sin PIN a amigos agendados; PIN de 6 dígitos solo para destinatarios no agendados y retiros) | Priorizar conversión, claridad narrativa y velocidad de pago entre amigos; el PRD se actualizará posteriormente para reflejar la regla de velocidad del PIN |

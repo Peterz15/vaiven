@@ -29,9 +29,9 @@ const items: SecurityItem[] = [
   },
   {
     icon: <KeyRound className="w-5 h-5" />,
-    title: 'PIN Transaccional Hasheado',
+    title: 'PIN Inteligente y Hasheado',
     description:
-      'Cada movimiento de dinero requiere tu PIN de 6 dígitos. Se almacena con hash seguro, nunca en texto plano.',
+      'Envía al instante a tus amigos agendados y confirma con tu PIN de 6 dígitos cuando pagues a alguien nuevo o retires. Almacenado con hash seguro, nunca en texto plano.',
   },
   {
     icon: <Fingerprint className="w-5 h-5" />,

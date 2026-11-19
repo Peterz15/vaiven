@@ -12,9 +12,11 @@ import {
   ArrowDownToLine,
   ArrowLeftRight,
   ArrowRight,
+  ArrowUpDown,
   ArrowUpFromLine,
   BadgeCheck,
   BatteryFull,
+  Calculator,
   Check,
   ChevronDown,
   ChevronLeft,
@@ -47,7 +49,9 @@ import {
  * All money is handled as integer minor units (céntimos). Balances are
  * NEVER stored: they are derived from an append-only mini-ledger. Every
  * money-moving action carries an idempotencyKey, and the social wall
- * type has no amount/currency. The Wallet view hosts the Split Bill tool.
+ * type has no amount/currency. USD appears ONLY as a BCV reference
+ * (PRD RN-02 / RN-04): there is no USD balance and no conversion. The
+ * Wallet view hosts a bimodal tool: BCV Calculator + Split Bill (Fase 2).
  * ═══════════════════════════════════════════════════════════════════ */
 
 /* ─────────────────────────── Types ─────────────────────────── */
@@ -59,6 +63,9 @@ type TransferMode = 'send' | 'request'
 type ActivityTab = 'mine' | 'social'
 type Sheet = 'none' | 'topup' | 'qr' | 'withdraw' | 'profile'
 type NavTab = 'transfers' | 'wallet' | 'social' | 'profile'
+type WalletTab = 'calculator' | 'split'
+/** Unit typed into the BCV calculator. Display-only: never a balance (RN-04). */
+type ReferenceUnit = 'BS' | 'USD'
 type QuickActionId = 'topup' | 'split' | 'qr' | 'withdraw'
 type ActivityKind = 'p2p_out' | 'p2p_in' | 'request' | 'topup' | 'withdrawal'
 type ActivityStatus = 'COMPLETED' | 'PENDING' | 'FOUR_EYES'
@@ -176,11 +183,17 @@ const HIGHLIGHT_MS = 4000
 const MAX_INTEGER_DIGITS = 9
 const CURRENCY: CurrencyCode = 'BS'
 /**
- * Four-eyes threshold (PRD RN-17): above it, two distinct operators must approve.
- * The PRD sets it at the BCV equivalent of 50 USD; with the demo's illustrative
- * BCV rate (Bs. 236,45) that is Bs. 11.822,50. Only Bs is shown in the UI.
+ * BCV reference rate for the demo, in Bs. céntimos per 1 USD (236_45 → 1 USD = Bs. 236,45).
+ * Illustrative value — in production it comes from the latest `BcvRate` (PRD RN-03).
+ * Used ONLY to display USD equivalents and derive USD thresholds (RN-02 / RN-04).
  */
-const FOUR_EYES_THRESHOLD_MINOR = 11_822_50
+const BCV_RATE = 236_45
+/**
+ * Four-eyes threshold (PRD RN-17): above the BCV equivalent of 50 USD, two distinct
+ * operators must approve. Derived from BCV_RATE (→ Bs. 11.822,50 at the demo rate).
+ */
+const FOUR_EYES_THRESHOLD_USD_MINOR = 50_00
+const FOUR_EYES_THRESHOLD_MINOR = Math.floor((FOUR_EYES_THRESHOLD_USD_MINOR * BCV_RATE) / 100)
 const QR_PAYER = 'erika'
 
 const USER: Contact = { username: 'daniela', name: 'Daniela Rivas' }
@@ -218,6 +231,10 @@ const TOPUP_PRESETS: readonly number[] = [1_000_00, 3_500_00, 10_000_00]
 const WITHDRAW_PRESETS: readonly number[] = [1_000_00, 5_000_00, 10_000_00, 30_000_00]
 const QR_PRESETS: readonly number[] = [500_00, 1_000_00, 2_500_00]
 const SPLIT_PRESETS: readonly number[] = [2, 3, 4]
+const CALCULATOR_PRESETS: Record<ReferenceUnit, readonly number[]> = {
+  BS: [1_000_00, 5_000_00, 10_000_00],
+  USD: [10_00, 20_00, 50_00],
+}
 
 /* ────────────────────── Money helpers (integers only) ────────────────────── */
 function groupWhole(whole: number): string {
@@ -236,6 +253,27 @@ function formatNumber(minor: number, compact = false): string {
 /** Bolívares only: "Bs. 1.450,00". */
 function formatMoney(minor: number, compact = false): string {
   return `Bs. ${formatNumber(minor, compact)}`
+}
+
+/** USD reference, Venezuelan number format: "$1.234,56". Display-only (RN-02). */
+function formatUsdRef(usdMinor: number, compact = false): string {
+  return `$${formatNumber(usdMinor, compact)}`
+}
+
+const BCV_RATE_LABEL = `1 USD = ${formatMoney(BCV_RATE)}`
+
+/** Bs. céntimos → USD cents at the BCV rate. Floor: never overstates the reference. */
+function bsToUsdMinor(bsMinor: number): number {
+  return Math.floor((bsMinor * 100) / BCV_RATE)
+}
+
+/** USD cents → Bs. céntimos at the BCV rate. */
+function usdToBsMinor(usdMinor: number): number {
+  return Math.floor((usdMinor * BCV_RATE) / 100)
+}
+
+function formatReference(minor: number, unit: ReferenceUnit, compact = false): string {
+  return unit === 'BS' ? formatMoney(minor, compact) : formatUsdRef(minor, compact)
 }
 
 /** Converts a keypad string such as "50.5" into minor units (5050) without floats. */
@@ -318,6 +356,12 @@ function generateReference(state: BankState): string {
 function findContact(username: string): Contact | undefined {
   if (username === USER.username) return USER
   return DIRECTORY.find((contact) => contact.username === username)
+}
+
+/** True when the recipient is in the user's saved friends list (fast-path: no 6-digit PIN on P2P send). */
+function isSavedFriend(username: string | null): boolean {
+  if (!username) return false
+  return CONTACTS.some((contact) => contact.username === username)
 }
 
 function initialsOf(name: string): string {
@@ -562,6 +606,7 @@ export default function PhoneSimulator() {
   const [highlightId, setHighlightId] = useState<string | null>(null)
   const [toast, setToast] = useState<Toast | null>(null)
   const [scrollSignal, setScrollSignal] = useState(0)
+  const [walletTab, setWalletTab] = useState<WalletTab>('calculator')
   const schedule = useSafeTimeouts()
 
   const balances = deriveBalances(bank.ledger)
@@ -708,7 +753,8 @@ export default function PhoneSimulator() {
       setSliderResetKey((key) => key + 1)
       return
     }
-    requestAction(action, draft.mode === 'send')
+    const requiresPin = draft.mode === 'send' && !isSavedFriend(draft.recipient)
+    requestAction(action, requiresPin)
   }
 
   const handlePinCancel = () => {
@@ -720,6 +766,15 @@ export default function PhoneSimulator() {
     setReceipt(null)
     go('home', 'back')
     if (highlightId) flashHighlight(highlightId)
+  }
+
+  /* ── BCV Calculator → Send flow (amount always handed over in Bs, RN-01) ── */
+  const handleUseCalculatedAmount = (bsMinor: number) => {
+    if (bsMinor <= 0) {
+      showToast('Ingresa un monto para continuar.', 'error')
+      return
+    }
+    openSend(null, 'send', bsMinor)
   }
 
   /* ── Split Bill ── */
@@ -925,8 +980,10 @@ export default function PhoneSimulator() {
   }
 
   const handleQuickAction = (action: QuickActionId) => {
-    if (action === 'split') go('wallet', 'forward')
-    else setSheet(action)
+    if (action === 'split') {
+      setWalletTab('split')
+      go('wallet', 'forward')
+    } else setSheet(action)
   }
 
   const handleNav = (tab: NavTab) => {
@@ -936,7 +993,10 @@ export default function PhoneSimulator() {
     }
     setSheet('none')
     if (tab === 'wallet') {
-      if (screen !== 'wallet') go('wallet', 'forward')
+      if (screen !== 'wallet') {
+        setWalletTab('calculator')
+        go('wallet', 'forward')
+      }
       return
     }
     setActivityTab(tab === 'social' ? 'social' : 'mine')
@@ -1020,7 +1080,13 @@ export default function PhoneSimulator() {
           )}
           {screen === 'receipt' && receipt && <ReceiptScreen receipt={receipt} onDone={handleReceiptDone} />}
           {screen === 'wallet' && (
-            <WalletScreen balances={balances} hideBalance={hideBalance} onSplitRequest={handleSplitRequest} />
+            <WalletScreen
+              balances={balances}
+              hideBalance={hideBalance}
+              initialTab={walletTab}
+              onUseAmount={handleUseCalculatedAmount}
+              onSplitRequest={handleSplitRequest}
+            />
           )}
         </div>
 
@@ -1118,7 +1184,7 @@ function Avatar({
 function FloatingNav({ active, onSelect }: { active: NavTab; onSelect: (tab: NavTab) => void }) {
   const items: readonly { tab: NavTab; icon: LucideIcon; label: string }[] = [
     { tab: 'transfers', icon: ArrowLeftRight, label: 'Transferencias' },
-    { tab: 'wallet', icon: Divide, label: 'Dividir cuenta' },
+    { tab: 'wallet', icon: Calculator, label: 'Billetera y Calculadora BCV' },
     { tab: 'social', icon: Users, label: 'Muro Social' },
     { tab: 'profile', icon: User, label: 'Perfil' },
   ]
@@ -1720,29 +1786,38 @@ function RecipientPicker({ selected, onSelect }: { selected: string | null; onSe
         />
       </label>
       <ul className="vv-no-scrollbar mt-2 max-h-44 overflow-y-auto">
-        {results.map((contact) => (
-          <li key={contact.username}>
-            <button
-              type="button"
-              onClick={() => onSelect(contact.username)}
-              className="flex w-full items-center gap-3 rounded-2xl px-2 py-2 text-left transition hover:bg-zinc-800"
-            >
-              <Avatar username={contact.username} size="sm" />
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-[13px] font-semibold">{contact.name}</span>
-                <span className="block text-[11px] text-zinc-400">@{contact.username}</span>
-              </span>
-              {selected === contact.username && <Check className="h-4 w-4 shrink-0" />}
-            </button>
-          </li>
-        ))}
+        {results.map((contact) => {
+          const saved = isSavedFriend(contact.username)
+          return (
+            <li key={contact.username}>
+              <button
+                type="button"
+                onClick={() => onSelect(contact.username)}
+                className="flex w-full items-center gap-3 rounded-2xl px-2 py-2 text-left transition hover:bg-zinc-800"
+              >
+                <Avatar username={contact.username} size="sm" />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[13px] font-semibold">{contact.name}</span>
+                  <span className="block text-[11px] text-zinc-400">
+                    @{contact.username} · {saved ? 'Amigo agendado' : 'No agendado · pide PIN'}
+                  </span>
+                </span>
+                {selected === contact.username && <Check className="h-4 w-4 shrink-0" />}
+              </button>
+            </li>
+          )
+        })}
       </ul>
       {normalized && !exact && (
         <p className="px-2 py-3 text-[11px] text-zinc-400">
           Sin resultados. Por privacidad, la búsqueda es solo por @usuario exacto.
         </p>
       )}
-      {!normalized && <p className="px-2 pt-1 text-[10px] text-zinc-400">Tip demo: prueba con @luisa o @jose</p>}
+      {!normalized && (
+        <p className="px-2 pt-1 text-[10px] text-zinc-400">
+          Tip demo: busca @luisa o @jose (no agendados · piden PIN)
+        </p>
+      )}
     </div>
   )
 }
@@ -2054,14 +2129,195 @@ function ReceiptScreen({ receipt, onDone }: { receipt: ReceiptData; onDone: () =
   )
 }
 
-/* ═══════════════ View 4: Billetera (Bs) + Dividir Cuenta (Split Bill) ═══════════════ */
+/* ═══════════ View 4: Billetera (Bs) + Bimodal: Calculadora BCV ↔ Dividir Cuenta ═══════════ */
 function WalletScreen({
   balances,
   hideBalance,
+  initialTab,
+  onUseAmount,
   onSplitRequest,
 }: {
   balances: Balances
   hideBalance: boolean
+  initialTab: WalletTab
+  onUseAmount: (bsMinor: number) => void
+  onSplitRequest: (totalMinor: number, splitCount: number) => string | null
+}) {
+  const [tab, setTab] = useState<WalletTab>(initialTab)
+  const tabs: readonly { id: WalletTab; icon: LucideIcon; label: string }[] = [
+    { id: 'calculator', icon: Calculator, label: 'Calculadora BCV' },
+    { id: 'split', icon: Users, label: 'Dividir Cuenta' },
+  ]
+
+  return (
+    <div className="flex h-full flex-col bg-obsidian-900">
+      {/* ── Fixed wallet header (Bs only; USD is a BCV reference, RN-02) ── */}
+      <StatusBar />
+      <div className="shrink-0 px-5 pb-6">
+        <h3 className="text-[26px] font-bold tracking-tight">Billetera</h3>
+        <div className="mt-4 rounded-3xl border border-zinc-800 bg-obsidian-800 p-4">
+          <p className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400">Bolívares</p>
+          <p key={balances.BS} className="animate-vv-pop mt-1 truncate text-[22px] font-bold tracking-tight">
+            {hideBalance ? '••••' : formatMoney(balances.BS)}
+          </p>
+          <p className="mt-0.5 truncate text-[12px] font-medium text-zinc-300">
+            {hideBalance ? '≈ •••• USD · Ref. BCV' : `≈ ${formatUsdRef(bsToUsdMinor(balances.BS))} USD · Ref. BCV`}
+          </p>
+          <p className="mt-0.5 text-[11px] text-zinc-400">VES · Recarga y retira por Pago Móvil</p>
+        </div>
+      </div>
+
+      {/* ── Bimodal sheet ── */}
+      <div className="vv-no-scrollbar flex-1 overflow-y-auto rounded-t-[32px] bg-cloud-100 px-5 pb-28 pt-5 text-zinc-900">
+        <div role="tablist" aria-label="Herramientas de la billetera" className="grid grid-cols-2 rounded-full bg-zinc-200/70 p-1">
+          {tabs.map(({ id, icon: Icon, label }) => {
+            const selected = tab === id
+            return (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={selected}
+                onClick={() => setTab(id)}
+                className={`flex items-center justify-center gap-1.5 rounded-full py-2 text-[12px] font-semibold transition-all duration-300 ${
+                  selected ? 'bg-obsidian-900 text-cloud-100 shadow-sm' : 'text-zinc-600 hover:text-zinc-900'
+                }`}
+              >
+                <Icon className="h-3.5 w-3.5" strokeWidth={2} />
+                {label}
+              </button>
+            )
+          })}
+        </div>
+
+        <div key={tab} role="tabpanel" className="animate-vv-pop mt-4">
+          {tab === 'calculator' ? (
+            <BcvCalculator onUseAmount={onUseAmount} />
+          ) : (
+            <SplitBillPanel balances={balances} onSplitRequest={onSplitRequest} />
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/** Reference-only calculator (RN-02 / RN-04): shows equivalences, never moves or converts balance. */
+function BcvCalculator({ onUseAmount }: { onUseAmount: (bsMinor: number) => void }) {
+  const [unit, setUnit] = useState<ReferenceUnit>('BS')
+  const [input, setInput] = useState('')
+
+  const amountMinor = parseAmountInput(input)
+  const targetUnit: ReferenceUnit = unit === 'BS' ? 'USD' : 'BS'
+  const equivalentMinor = unit === 'BS' ? bsToUsdMinor(amountMinor) : usdToBsMinor(amountMinor)
+  const bsAmountMinor = unit === 'BS' ? amountMinor : equivalentMinor
+
+  const swapUnit = () => {
+    setUnit(targetUnit)
+    setInput('')
+  }
+
+  return (
+    <div>
+      <div className="flex items-center justify-between">
+        <h4 className="text-base font-bold tracking-tight">Calculadora BCV</h4>
+        <span className="rounded-full bg-white px-2.5 py-1 text-[10px] font-semibold text-zinc-600">Solo referencia</span>
+      </div>
+
+      {/* Input card */}
+      <div className="mt-3 rounded-3xl bg-white p-4">
+        <div className="flex items-center justify-between text-[11px] font-medium text-zinc-600">
+          <span>Monto en {unit === 'BS' ? 'bolívares' : 'dólares'}</span>
+          <div role="radiogroup" aria-label="Moneda del monto" className="flex rounded-full bg-cloud-100 p-0.5">
+            {(['BS', 'USD'] as const).map((option) => (
+              <button
+                key={option}
+                type="button"
+                role="radio"
+                aria-checked={unit === option}
+                onClick={() => {
+                  if (option !== unit) swapUnit()
+                }}
+                className={`rounded-full px-2.5 py-1 text-[10px] font-semibold transition ${
+                  unit === option ? 'bg-obsidian-900 text-cloud-100' : 'text-zinc-600 hover:text-zinc-900'
+                }`}
+              >
+                {option === 'BS' ? 'Bs.' : 'USD'}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="mt-1 flex items-center gap-2">
+          <span className="text-2xl font-bold">{unit === 'BS' ? 'Bs.' : '$'}</span>
+          <input
+            value={input}
+            onChange={(event) => setInput(sanitizeAmountText(event.target.value))}
+            inputMode="decimal"
+            placeholder="0"
+            aria-label={`Monto en ${unit === 'BS' ? 'bolívares' : 'dólares'}`}
+            className="w-full min-w-0 bg-transparent text-2xl font-bold outline-none placeholder:text-zinc-400"
+          />
+        </div>
+        <div className="mt-3 flex flex-wrap gap-2">
+          {CALCULATOR_PRESETS[unit].map((preset) => (
+            <button
+              key={preset}
+              type="button"
+              onClick={() => setInput(minorToInput(preset))}
+              className="rounded-full bg-cloud-100 px-3 py-1.5 text-[11px] font-semibold transition hover:bg-zinc-200 active:scale-95"
+            >
+              {formatReference(preset, unit, true)}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Central swap button */}
+      <div className="relative z-10 -my-3 flex justify-center">
+        <button
+          type="button"
+          onClick={swapUnit}
+          aria-label="Invertir moneda de la calculadora"
+          className="flex h-10 w-10 items-center justify-center rounded-full border-4 border-cloud-100 bg-obsidian-900 text-cloud-100 transition-all duration-300 active:scale-90"
+        >
+          <ArrowUpDown className="h-4 w-4" />
+        </button>
+      </div>
+
+      {/* Result card */}
+      <div className="rounded-3xl bg-white p-4">
+        <p className="text-[11px] font-medium text-zinc-600">Equivale a</p>
+        <p key={`${unit}-${amountMinor}`} className="animate-vv-pop mt-1 truncate text-2xl font-bold">
+          {unit === 'BS' ? '≈ ' : ''}
+          {formatReference(equivalentMinor, targetUnit)}
+          {targetUnit === 'USD' ? ' USD' : ''}
+        </p>
+      </div>
+
+      <dl className="mt-4 space-y-2 text-[12px]">
+        <InfoRow label="Tasa BCV (demo)" value={BCV_RATE_LABEL} />
+        <InfoRow label="Uso" value="Informativo · no convierte tu saldo" />
+      </dl>
+
+      <button
+        type="button"
+        onClick={() => onUseAmount(bsAmountMinor)}
+        disabled={bsAmountMinor <= 0}
+        className="mt-5 w-full rounded-full bg-sun-500 py-4 text-[15px] font-bold text-obsidian-900 transition-colors duration-200 hover:bg-sun-400 active:scale-[0.98] active:bg-sun-600 disabled:bg-zinc-200 disabled:text-zinc-500"
+      >
+        {bsAmountMinor > 0 ? `Enviar ${formatMoney(bsAmountMinor)}` : 'Enviar este monto'}
+      </button>
+      <p className="mt-3 text-center text-[11px] text-zinc-600">Los envíos son siempre en bolívares.</p>
+    </div>
+  )
+}
+
+/** Split Bill — kept in the demo by founders' decision, but out of the MVP (PRD §2.2 → Fase 2). */
+function SplitBillPanel({
+  balances,
+  onSplitRequest,
+}: {
+  balances: Balances
   onSplitRequest: (totalMinor: number, splitCount: number) => string | null
 }) {
   const [splitCount, setSplitCount] = useState(2)
@@ -2080,156 +2336,143 @@ function WalletScreen({
   }
 
   return (
-    <div className="flex h-full flex-col bg-obsidian-900">
-      {/* ── Fixed wallet header (Bs only) ── */}
-      <StatusBar />
-      <div className="shrink-0 px-5 pb-6">
-        <h3 className="text-[26px] font-bold tracking-tight">Billetera</h3>
-        <div className="mt-4 rounded-3xl border border-zinc-800 bg-obsidian-800 p-4">
-          <p className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400">Bolívares</p>
-          <p className="mt-1 truncate text-[22px] font-bold tracking-tight">
-            {hideBalance ? '••••' : formatMoney(balances.BS)}
-          </p>
-          <p className="mt-0.5 text-[11px] text-zinc-400">VES · Recarga y retira por Pago Móvil</p>
-        </div>
+    <div>
+      <div className="flex items-center justify-between">
+        <h4 className="flex items-center gap-2 text-base font-bold tracking-tight">
+          Dividir Cuenta
+          <span className="rounded-full border border-zinc-300 px-2 py-0.5 text-[10px] font-semibold text-zinc-600">
+            Fase 2
+          </span>
+        </h4>
+        <span className="text-[11px] font-medium text-zinc-600">
+          ÷ {safeDivisor} {safeDivisor === 1 ? 'persona' : 'personas'}
+        </span>
       </div>
 
-      {/* ── Split Bill sheet ── */}
-      <div className="vv-no-scrollbar flex-1 overflow-y-auto rounded-t-[32px] bg-cloud-100 px-5 pb-28 pt-5 text-zinc-900">
-        <div className="flex items-center justify-between">
-          <h4 className="text-base font-bold tracking-tight">Dividir Cuenta</h4>
-          <span className="text-[11px] font-medium text-zinc-600">
-            ÷ {safeDivisor} {safeDivisor === 1 ? 'persona' : 'personas'}
-          </span>
+      {/* Upper input card */}
+      <div className="mt-3 rounded-3xl bg-white p-4">
+        <div className="flex items-center justify-between text-[11px] font-medium text-zinc-600">
+          <span>Monto total a dividir</span>
+          <span>Disponible: {formatMoney(balances.BS)}</span>
+        </div>
+        <div className="mt-1 flex items-center gap-2">
+          <span className="text-2xl font-bold">Bs.</span>
+          <input
+            value={input}
+            onChange={(event) => {
+              setInput(sanitizeAmountText(event.target.value))
+              setError(null)
+            }}
+            inputMode="decimal"
+            placeholder="0"
+            aria-label="Monto total a dividir"
+            className="w-full min-w-0 bg-transparent text-2xl font-bold outline-none placeholder:text-zinc-400"
+          />
         </div>
 
-        <div className="animate-vv-pop mt-4">
-          {/* Upper input card */}
-          <div className="rounded-3xl bg-white p-4">
-            <div className="flex items-center justify-between text-[11px] font-medium text-zinc-600">
-              <span>Monto total a dividir</span>
-              <span>Disponible: {formatMoney(balances.BS)}</span>
-            </div>
-            <div className="mt-1 flex items-center gap-2">
-              <span className="text-2xl font-bold">Bs.</span>
-              <input
-                value={input}
-                onChange={(event) => {
-                  setInput(sanitizeAmountText(event.target.value))
-                  setError(null)
-                }}
-                inputMode="decimal"
-                placeholder="0"
-                aria-label="Monto total a dividir"
-                className="w-full min-w-0 bg-transparent text-2xl font-bold outline-none placeholder:text-zinc-400"
-              />
-            </div>
-
-            {/* Split presets */}
-            <div className="mt-3 flex flex-wrap gap-2">
-              {SPLIT_PRESETS.map((count) => {
-                const selected = !customSplitOpen && splitCount === count
-                return (
-                  <button
-                    key={count}
-                    type="button"
-                    aria-pressed={selected}
-                    onClick={() => {
-                      setSplitCount(count)
-                      setCustomSplitOpen(false)
-                      setError(null)
-                    }}
-                    className={`rounded-full px-3 py-1.5 text-[11px] font-semibold transition active:scale-95 ${
-                      selected ? 'bg-obsidian-900 text-cloud-100' : 'bg-cloud-100 text-zinc-900 hover:bg-zinc-200'
-                    }`}
-                  >
-                    Entre {count}
-                  </button>
-                )
-              })}
+        {/* Split presets */}
+        <div className="mt-3 flex flex-wrap gap-2">
+          {SPLIT_PRESETS.map((count) => {
+            const selected = !customSplitOpen && splitCount === count
+            return (
               <button
+                key={count}
                 type="button"
-                aria-pressed={customSplitOpen}
+                aria-pressed={selected}
                 onClick={() => {
-                  setCustomSplitOpen((open) => !open)
-                  if (splitCount < 5) setSplitCount(5)
+                  setSplitCount(count)
+                  setCustomSplitOpen(false)
                   setError(null)
                 }}
                 className={`rounded-full px-3 py-1.5 text-[11px] font-semibold transition active:scale-95 ${
-                  customSplitOpen ? 'bg-obsidian-900 text-cloud-100' : 'bg-cloud-100 text-zinc-900 hover:bg-zinc-200'
+                  selected ? 'bg-obsidian-900 text-cloud-100' : 'bg-cloud-100 text-zinc-900 hover:bg-zinc-200'
                 }`}
               >
-                Personalizado{customSplitOpen ? ` (${splitCount})` : ''}
+                Entre {count}
               </button>
-            </div>
-
-            {/* Custom split stepper */}
-            {customSplitOpen && (
-              <div className="mt-3 flex items-center justify-between rounded-2xl bg-cloud-100 px-3 py-2">
-                <span className="text-[11px] font-semibold text-zinc-600">Número de personas</span>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    aria-label="Restar persona"
-                    onClick={() => setSplitCount((count) => Math.max(2, count - 1))}
-                    className="flex h-7 w-7 items-center justify-center rounded-full bg-white text-sm font-bold transition hover:bg-zinc-200 active:scale-90"
-                  >
-                    −
-                  </button>
-                  <span className="w-6 text-center text-[13px] font-bold">{splitCount}</span>
-                  <button
-                    type="button"
-                    aria-label="Sumar persona"
-                    onClick={() => setSplitCount((count) => Math.min(20, count + 1))}
-                    className="flex h-7 w-7 items-center justify-center rounded-full bg-white text-sm font-bold transition hover:bg-zinc-200 active:scale-90"
-                  >
-                    +
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Central circular button */}
-          <div className="relative z-10 -my-3 flex justify-center">
-            <button
-              type="button"
-              onClick={() => setSplitCount((count) => (count >= 4 ? 2 : count + 1))}
-              aria-label="Cambiar divisor de personas"
-              className="flex h-10 w-10 items-center justify-center rounded-full border-4 border-cloud-100 bg-obsidian-900 text-cloud-100 transition-all duration-300 active:scale-90"
-            >
-              <Divide className="h-4 w-4" />
-            </button>
-          </div>
-
-          {/* Result card */}
-          <div className="rounded-3xl bg-white p-4">
-            <div className="flex items-center justify-between text-[11px] font-medium text-zinc-600">
-              <span>Monto por persona</span>
-              <span>
-                {safeDivisor} {safeDivisor === 1 ? 'persona' : 'personas'} · 0% comisión
-              </span>
-            </div>
-            <p key={`${amountMinor}-${safeDivisor}`} className="animate-vv-pop mt-1 truncate text-2xl font-bold">
-              {formatMoney(perPersonMinor)}
-            </p>
-          </div>
-
-          <dl className="mt-4 space-y-2 text-[12px]">
-            <InfoRow label="Comisión" value="Gratis (0% P2P)" />
-          </dl>
-
-          {error && <p className="mt-3 text-[12px] font-medium text-red-600">{error}</p>}
-
+            )
+          })}
           <button
             type="button"
-            onClick={handlePrimaryAction}
-            className="mt-5 w-full rounded-full bg-sun-500 py-4 text-[15px] font-bold text-obsidian-900 transition-colors duration-200 hover:bg-sun-400 active:scale-[0.98] active:bg-sun-600"
+            aria-pressed={customSplitOpen}
+            onClick={() => {
+              setCustomSplitOpen((open) => !open)
+              if (splitCount < 5) setSplitCount(5)
+              setError(null)
+            }}
+            className={`rounded-full px-3 py-1.5 text-[11px] font-semibold transition active:scale-95 ${
+              customSplitOpen ? 'bg-obsidian-900 text-cloud-100' : 'bg-cloud-100 text-zinc-900 hover:bg-zinc-200'
+            }`}
           >
-            Solicitar a amigos
+            Personalizado{customSplitOpen ? ` (${splitCount})` : ''}
           </button>
         </div>
+
+        {/* Custom split stepper */}
+        {customSplitOpen && (
+          <div className="mt-3 flex items-center justify-between rounded-2xl bg-cloud-100 px-3 py-2">
+            <span className="text-[11px] font-semibold text-zinc-600">Número de personas</span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                aria-label="Restar persona"
+                onClick={() => setSplitCount((count) => Math.max(2, count - 1))}
+                className="flex h-7 w-7 items-center justify-center rounded-full bg-white text-sm font-bold transition hover:bg-zinc-200 active:scale-90"
+              >
+                −
+              </button>
+              <span className="w-6 text-center text-[13px] font-bold">{splitCount}</span>
+              <button
+                type="button"
+                aria-label="Sumar persona"
+                onClick={() => setSplitCount((count) => Math.min(20, count + 1))}
+                className="flex h-7 w-7 items-center justify-center rounded-full bg-white text-sm font-bold transition hover:bg-zinc-200 active:scale-90"
+              >
+                +
+              </button>
+            </div>
+          </div>
+        )}
       </div>
+
+      {/* Central circular button */}
+      <div className="relative z-10 -my-3 flex justify-center">
+        <button
+          type="button"
+          onClick={() => setSplitCount((count) => (count >= 4 ? 2 : count + 1))}
+          aria-label="Cambiar divisor de personas"
+          className="flex h-10 w-10 items-center justify-center rounded-full border-4 border-cloud-100 bg-obsidian-900 text-cloud-100 transition-all duration-300 active:scale-90"
+        >
+          <Divide className="h-4 w-4" />
+        </button>
+      </div>
+
+      {/* Result card */}
+      <div className="rounded-3xl bg-white p-4">
+        <div className="flex items-center justify-between text-[11px] font-medium text-zinc-600">
+          <span>Monto por persona</span>
+          <span>
+            {safeDivisor} {safeDivisor === 1 ? 'persona' : 'personas'} · 0% comisión
+          </span>
+        </div>
+        <p key={`${amountMinor}-${safeDivisor}`} className="animate-vv-pop mt-1 truncate text-2xl font-bold">
+          {formatMoney(perPersonMinor)}
+        </p>
+      </div>
+
+      <dl className="mt-4 space-y-2 text-[12px]">
+        <InfoRow label="Comisión" value="Gratis (0% P2P)" />
+      </dl>
+
+      {error && <p className="mt-3 text-[12px] font-medium text-red-600">{error}</p>}
+
+      <button
+        type="button"
+        onClick={handlePrimaryAction}
+        className="mt-5 w-full rounded-full bg-sun-500 py-4 text-[15px] font-bold text-obsidian-900 transition-colors duration-200 hover:bg-sun-400 active:scale-[0.98] active:bg-sun-600"
+      >
+        Solicitar a amigos
+      </button>
     </div>
   )
 }

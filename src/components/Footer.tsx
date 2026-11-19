@@ -2,7 +2,7 @@ const CURRENT_YEAR = new Date().getFullYear()
 
 const phases = [
   { label: 'Hoy', title: 'Demo interactiva', status: 'current' as const },
-  { label: 'Próximo', title: 'Pagos P2P en Bs', status: 'upcoming' as const },
+  { label: 'Próximo', title: 'Pagos P2P al instante', status: 'upcoming' as const },
   { label: 'Luego', title: 'Beta cerrada', status: 'upcoming' as const },
   { label: 'Después', title: 'Comercios y bancos', status: 'upcoming' as const },
 ]

@@ -1,5 +1,11 @@
-import { ArrowRight, Play } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import PhoneSimulator from './PhoneSimulator'
+
+const benefits = [
+  'Envío en menos de 1 segundo',
+  '0% de comisión entre amigos',
+  'Muro social sin mostrar montos',
+] as const
 
 export default function Hero() {
   return (
@@ -16,53 +22,31 @@ export default function Hero() {
 
             {/* Headline */}
             <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold leading-[1.1] tracking-tight text-cloud-100 mb-6">
-              Pago Móvil, pero{' '}
-              <span className="text-sun-500">
-                al instante
-              </span>{' '}
-              y con tus{' '}
-              <span className="text-cloud-100 underline decoration-sun-500 decoration-4 underline-offset-4">
-                amigos
-              </span>
-              .
+              Envía dinero a tus amigos{' '}
+              <span className="text-sun-500">al instante</span> y sin comisiones.
             </h1>
 
             <p className="text-base sm:text-lg text-cloud-400 leading-relaxed mb-8 max-w-lg mx-auto lg:mx-0">
-              La red social de pagos en Bolívares. Envía a cualquier{' '}
-              <span className="text-sun-500 font-medium">@usuario</span> al instante con{' '}
-              <span className="text-cloud-100 font-semibold">0% de comisión</span> y comparte el
-              momento con tus amigos, sin mostrar nunca el monto.
+              Olvídate de pedir datos bancarios ni enviar captures. Eliges a tu amigo,
+              escribes el monto y el dinero llega en menos de un segundo.
             </p>
 
-            {/* CTAs */}
-            <div className="flex flex-col sm:flex-row items-center gap-3 justify-center lg:justify-start">
+            {/* Primary CTA only */}
+            <div className="flex items-center justify-center lg:justify-start">
               <button className="w-full sm:w-auto btn-primary">
                 Únete a la Beta
                 <ArrowRight className="w-4 h-4" />
               </button>
-              <a
-                href="#simulator"
-                className="w-full sm:w-auto btn-secondary"
-              >
-                <Play className="w-4 h-4" />
-                Probar demo
-              </a>
             </div>
 
-            {/* How it works (Bs only) */}
+            {/* 3 short benefits */}
             <ul className="mt-8 flex flex-wrap items-center justify-center lg:justify-start gap-x-5 gap-y-2 text-sm text-cloud-300">
-              <li className="flex items-center gap-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-sun-500" aria-hidden="true" />
-                Recarga por Pago Móvil
-              </li>
-              <li className="flex items-center gap-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-sun-500" aria-hidden="true" />
-                Envía gratis a cualquier @
-              </li>
-              <li className="flex items-center gap-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-sun-500" aria-hidden="true" />
-                Retira a tu banco
-              </li>
+              {benefits.map((benefit) => (
+                <li key={benefit} className="flex items-center gap-2">
+                  <span className="w-1.5 h-1.5 rounded-full bg-sun-500" aria-hidden="true" />
+                  {benefit}
+                </li>
+              ))}
             </ul>
           </div>
 

@@ -1,11 +1,87 @@
 # Handoff — Estado del Proyecto Vaivén
 
-> **Última actualización:** 2026-11-17
-> **Actualizado por:** Claude (Opus 5.5) — Landing y demo solo en Bs, paleta Obsidian (ADR #15) y `schema.prisma` (ADR #18)
+> **Última actualización:** 2026-11-18
+> **Actualizado por:** Antigravity — Nuevo Hero + Pitch Narrativo en 3 Actos + Regla de velocidad para el PIN en `PhoneSimulator.tsx` (ADR #20)
 
 ---
 
 ## ✅ Listo para Revisión
+
+### 00. Landing (Hero + Pitch Narrativo en 3 Actos) + Regla de velocidad para el PIN (ADR #20)
+
+| Campo | Detalle |
+|---|---|
+| **Módulo** | Landing (`Hero.tsx`, `Features.tsx`, `Security.tsx`, `Footer.tsx`, `index.html`) y Simulador (`PhoneSimulator.tsx`) |
+| **Rama** | `develop` (sin commit) |
+| **Fecha** | 2026-11-18 |
+| **Verificación** | `npm run build` (`tsc -b` + `vite build`) ✅ · `npm run lint`: 0 errores, 2 warnings `react(refs)` preexistentes · `grep` confirma 0 menciones a `"Pago Móvil"`, `"bolívares"` o `"@usuario"` en los componentes de la landing |
+
+**Archivos modificados**
+
+```
+src/components/Hero.tsx           — Nuevo H1 ("Envía dinero a tus amigos al instante y sin comisiones." con "al instante" en Yellow Sun),
+                                    nuevo subtítulo, eliminado botón secundario ("Probar demo") dejando solo "Únete a la Beta →",
+                                    y lista de 3 beneficios cortos debajo del CTA
+src/components/Features.tsx       — Integrado el nuevo Pitch Narrativo en 3 actos (Acto 1: El problema, Acto 2: La fricción, Acto 3: La solución con gancho)
+                                    y actualizadas las tarjetas de características sin menciones a "Pago Móvil", "bolívares" ni "@usuario"
+src/components/Security.tsx       — Ajustada la tarjeta de PIN ("PIN Inteligente y Hasheado") para reflejar envío rápido a amigos agendados y PIN para nuevos destinatarios/retiros
+src/components/Footer.tsx         — Ajustado roadmap sin mención a moneda específica
+index.html                        — Meta description alineada con el nuevo copy del Hero
+src/components/PhoneSimulator.tsx — Regla de velocidad para el PIN: `isSavedFriend(draft.recipient)` permite enviar directo sin PIN a amigos agendados (`CONTACTS`),
+                                    solicitando el PIN de 6 dígitos únicamente para destinatarios no agendados (`@luisa`, `@jose`, `@valentina`) y retiros
+.ai/ARCHITECTURE.md               — Documentada la regla de velocidad del PIN y registrado ADR #20
+.ai/HANDOFF.md                    — Este archivo
+.ai/CLAUDE_REQUEST.md             — Prompt de auditoría actualizado para ADR #20
+```
+
+| Decisiones técnicas | |
+|---|---|
+| Copy limpio en la landing | Se eliminó cualquier mención a `"Pago Móvil"`, `"bolívares"`, `"@usuario"`, `"billetera dual"` o `"PIN"` en el Hero y en el pitch narrativo de 3 actos |
+| Regla de velocidad del PIN | En `PhoneSimulator.tsx`, `const requiresPin = draft.mode === 'send' && !isSavedFriend(draft.recipient)`. Los 5 contactos de `CONTACTS` envían directo (600 ms → comprobante); los usuarios del directorio general (`@luisa`, `@jose`, `@valentina`) piden el PIN de 6 dígitos |
+| Indicador en el buscador | En `RecipientPicker`, cada resultado muestra `Amigo agendado` o `No agendado · pide PIN` para que quien pruebe la demo entienda por qué se salta o se solicita el PIN |
+
+| Puntos críticos / Riesgos | |
+|---|---|
+| Actualización pendiente del PRD | Tal como se indicó en la solicitud, el `.ai/PRD.md` (§5.1 y §5.2 paso 4) se actualizará en un paso posterior para formalizar la regla de velocidad del PIN en amigos agendados |
+
+---
+
+### 0. Simulador: saldo referencial en USD (tasa BCV) + Calculadora BCV bimodal (ADR #19)
+
+| Campo | Detalle |
+|---|---|
+| **Módulo** | Simulador (`src/components/PhoneSimulator.tsx`) — solo este componente |
+| **Rama** | `develop` (sin commit) |
+| **Fecha** | 2026-11-18 |
+| **Verificación** | `npm run build` (`tsc -b` + `vite build`) ✅ · `npm run lint`: 0 errores, 2 warnings `react(refs)` idénticas a las de `HEAD` (sin advertencias nuevas) |
+
+**Archivos modificados**
+
+```
+src/components/PhoneSimulator.tsx — BCV_RATE (fuente única de la tasa demo), helpers bsToUsdMinor/usdToBsMinor/formatUsdRef,
+                                    línea "≈ $X USD · Ref. BCV" bajo el saldo de la tarjeta Billetera, vista bimodal
+                                    (BcvCalculator ↔ SplitBillPanel con etiqueta "Fase 2"), icono Calculator en la barra inferior
+.ai/ARCHITECTURE.md               — §4 (estética del simulador) y ADR #19
+.ai/HANDOFF.md                    — Este archivo
+.ai/CLAUDE_REQUEST.md             — Nueva auditoría activa (ADR #19)
+```
+
+| Decisiones técnicas | |
+|---|---|
+| Tasa BCV | `BCV_RATE = 236_45` (Bs. céntimos por 1 USD). El umbral de cuatro ojos ahora se **deriva** de ella (`FOUR_EYES_THRESHOLD_USD_MINOR = 50_00` → Bs. 11.822,50), así cambiar la tasa mantiene coherente RN-17 |
+| Aritmética | Solo enteros: `bsToUsdMinor = floor(bs × 100 / BCV_RATE)`, `usdToBsMinor = floor(usd × BCV_RATE / 100)`. Redondeo hacia abajo para no sobrestimar la referencia |
+| Referencia en la tarjeta | Derivada en cada render de `deriveBalances(ledger)`, así que se actualiza sola tras P2P, recargas aprobadas, retiros, etc. Respeta "ocultar saldos" |
+| Calculadora BCV | Pestaña por defecto. Entrada en Bs o USD (toggle + botón central `ArrowUpDown`), resultado "Equivale a", aviso "Solo referencia · no convierte tu saldo". Botón `Enviar Bs. X` lleva el monto **en Bs** al flujo de Enviar (si se tecleó en USD, envía su equivalente en Bs). No crea asientos ni toca saldos |
+| Dividir Cuenta | Misma interfaz y lógica, extraída a `SplitBillPanel`, con etiqueta "Fase 2" (PRD §2.2) |
+| Navegación | Barra inferior → Billetera abre la Calculadora; el atajo "Dividir" del Home abre directamente Dividir Cuenta (`walletTab`) |
+
+| Puntos críticos / Riesgos | |
+|---|---|
+| ADR #17 vs. ADR #19 | El ADR #17 decía "no mencionar dólares" por petición de los fundadores. Este cambio lo revierte **solo en el simulador** por alineación con el PRD (RN-02). Los textos de la landing siguen sin USD: pendiente para la siguiente tarea |
+| Tasa ilustrativa | `BCV_RATE` es fija en la demo; en producción vendrá de la última `BcvRate` (RN-03) |
+| No revisado en navegador | Solo verificado por build + lint en esta sesión |
+
+---
 
 ### 1. Landing + demo solo en Bolívares, paleta oficial y schema Prisma
 
@@ -111,3 +187,5 @@ Mini-ledger, PIN, comprobantes, muro, recargas/retiros y Split Bill (ADR #16). L
 | 2026-11-17 | Antigravity | Vista Bimodal (Calculadora BCV ↔ Dividir Cuenta) | ✅ Calculadora retirada (ADR #17) |
 | 2026-11-17 | Claude (Opus 5.5) | PRD definitivo + alineación de ARCHITECTURE/GEMINI con el PRD | ✅ Completada |
 | 2026-11-17 | Claude (Opus 5.5) | Landing/demo solo Bs, paleta Obsidian, `schema.prisma` | ✅ Lista para revisión |
+| 2026-11-18 | Antigravity (Claude Opus 5.5) | Simulador: referencia USD a tasa BCV + Calculadora BCV bimodal (ADR #19) | ✅ Lista para revisión |
+| 2026-11-18 | Antigravity | Landing (Hero + Pitch Narrativo en 3 Actos) + Regla de velocidad para el PIN en `PhoneSimulator.tsx` (ADR #20) | ✅ Lista para revisión |
