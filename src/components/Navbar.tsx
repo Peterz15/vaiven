@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Menu, X } from 'lucide-react'
+import logoVaiven from '../assets/images/logo-vaiven.png'
 
 export default function Navbar() {
   const [scrolled, setScrolled] = useState(false)
@@ -25,14 +26,9 @@ export default function Navbar() {
           <a
             href="#top"
             aria-label="Vaivén, inicio"
-            className="flex items-center gap-2.5 group focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-electric-400 rounded-lg"
+            className="flex items-center shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-electric-400 rounded-lg"
           >
-            <div className="w-9 h-9 rounded-xl bg-electric-500 flex items-center justify-center shadow-lg shadow-electric-500/20 group-hover:bg-electric-600 transition-colors">
-              <span className="text-lg font-extrabold text-white leading-none">V</span>
-            </div>
-            <span className="text-xl font-bold tracking-tight text-cloud-100">
-              Vai<span className="text-electric-400">vén</span>
-            </span>
+            <img src={logoVaiven} alt="Vaivén" className="h-8 md:h-9 w-auto object-contain" />
           </a>
 
           {/* Desktop Nav */}

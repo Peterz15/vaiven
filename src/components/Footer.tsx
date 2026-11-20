@@ -1,3 +1,5 @@
+import logoVaiven from '../assets/images/logo-vaiven.png'
+
 const CURRENT_YEAR = new Date().getFullYear()
 
 const phases = [
@@ -43,14 +45,11 @@ export default function Footer() {
         {/* Bottom */}
         <div className="flex flex-col sm:flex-row items-center justify-between gap-6 pt-8 border-t border-white/[0.08]">
           {/* Logo */}
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-electric-500 flex items-center justify-center shadow-lg shadow-electric-500/20">
-              <span className="text-base font-extrabold text-white leading-none">V</span>
-            </div>
-            <span className="text-lg font-bold tracking-tight text-cloud-100">
-              Vai<span className="text-electric-400">vén</span>
-            </span>
-          </div>
+          <img
+            src={logoVaiven}
+            alt="Vaivén"
+            className="h-6 w-auto object-contain opacity-90 hover:opacity-100 transition-opacity"
+          />
 
           {/* Status */}
           <div className="flex items-center gap-2">

@@ -41,6 +41,7 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react'
+import logoVaiven from '../assets/images/logo-vaiven.png'
 
 /* ═══════════════════════════════════════════════════════════════════
  * Vaivén — PhoneSimulator (Obsidian Edition · ADR #15–#17)
@@ -1269,7 +1270,7 @@ function HomeScreen({
       <StatusBar />
       <div className="shrink-0 px-5 pb-5">
         <div className="flex items-center justify-between">
-          <h3 className="text-[26px] font-bold tracking-tight">Vaivén</h3>
+          <img src={logoVaiven} alt="Vaivén" className="h-6 w-auto object-contain" />
           <span className="rounded-full border border-zinc-800 bg-obsidian-800 px-3 py-1.5 text-[11px] font-semibold text-zinc-300">
             Bs. · VES
           </span>

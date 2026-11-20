@@ -1,6 +1,6 @@
 # Arquitectura de Vaivén — Documento Maestro
 
-> **Última actualización:** 2026-11-18 — Paleta Obsidian + Electric Blue (ADR #21). Anterior: 2026-11-18 — Simulador: referencia USD a tasa BCV y Calculadora BCV bimodal (ADR #19). Antes: alineación con el PRD (ADR #6–#14), paleta Obsidian (ADR #15), demo solo en Bs (ADR #16–#17), `schema.prisma` (ADR #18)
+> **Última actualización:** 2026-11-20 — Integración de logotipo y favicons oficiales (`logo-vaiven.png`, `favicon.ico`, `favicon-32x32.png`, `apple-touch-icon.png`, `icon-512x512.png`). Anterior: 2026-11-18 — Paleta Obsidian + Electric Blue (ADR #21), Simulador: referencia USD a tasa BCV y Calculadora BCV bimodal (ADR #19), alineación con el PRD (ADR #6–#14), paleta Obsidian (ADR #15), demo solo en Bs (ADR #16–#17), `schema.prisma` (ADR #18)
 > **Responsable:** Equipo Vaivén (4 desarrolladores)
 >
 > **Jerarquía de fuentes:** en reglas de producto y de negocio manda el **PRD**. Este documento traduce el PRD a decisiones técnicas (stack, schema, constraints). Si encuentras una contradicción entre ambos, el PRD gana: corrige este archivo y registra el cambio en un ADR (§8).
@@ -71,12 +71,18 @@ vaiven-prototipo/
 │       ├── schema.prisma              ← ⭐ Schema del MVP (§5), validado con `prisma validate`
 │       └── constraints.sql            ← CHECK + triggers de inmutabilidad (se pegan en la 1.ª migración)
 ├── public/
-│   ├── favicon.svg
+│   ├── favicon.ico
+│   ├── favicon-32x32.png
+│   ├── apple-touch-icon.png
+│   ├── icon-512x512.png
 │   └── _redirects                     ← Redirect de vaiven-11y.pages.dev → vaiven.io (Cloudflare Pages)
 └── src/
     ├── main.tsx
     ├── App.tsx
     ├── index.css                      ← @theme Tailwind v4 (paleta custom)
+    ├── assets/
+    │   └── images/
+    │       └── logo-vaiven.png        ← Logotipo oficial (Navbar, Footer, PhoneSimulator)
     └── components/
         ├── Navbar.tsx
         ├── Hero.tsx

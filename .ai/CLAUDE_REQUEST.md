@@ -4,7 +4,41 @@
 
 ---
 
-## Auditoría Activa: Paleta Obsidian + Electric Blue y retiro del pitch de 3 actos (ADR #21)
+## Auditoría Activa: Integración de logotipo y favicons oficiales
+
+```
+Actúa como Auditor Senior de Frontend Fintech (React 19 + TypeScript estricto + Tailwind CSS v4 + Vite 8). Revisa la integración del logotipo oficial y los favicons en la landing page y el simulador de "Vaivén".
+
+CONTEXTO Y ARQUITECTURA:
+- La landing y el simulador usan paleta Obsidian (#09090B) + Cool White (#F3F4F6) + Electric Blue (#3B82F6 / #2563EB). Ver `.ai/ARCHITECTURE.md` (§3 Estructura y §4 Identidad Visual).
+- Los favicons oficiales están en `public/` (`favicon.ico`, `favicon-32x32.png`, `apple-touch-icon.png`, `icon-512x512.png`) y el logotipo oficial en `src/assets/images/logo-vaiven.png` (PNG 400x100 RGBA).
+
+CAMBIOS IMPLEMENTADOS:
+1. `index.html`: reemplazado `<link rel="icon" type="image/svg+xml" href="/favicon.svg" />` por:
+   - `<link rel="icon" href="/favicon.ico" sizes="any" />`
+   - `<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />`
+   - `<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />`
+   - `<meta name="theme-color" content="#09090B" />` (único en `<head>`).
+2. `src/components/Navbar.tsx`: importa `logoVaiven` desde `../assets/images/logo-vaiven.png`; mantiene `<a>` con `flex items-center shrink-0` y foco visible; reemplaza el ícono cuadrado azul con "V" + texto por `<img src={logoVaiven} alt="Vaivén" className="h-8 md:h-9 w-auto object-contain" />`.
+3. `src/components/Footer.tsx`: importa `logoVaiven` y reemplaza el bloque del logo inferior izquierdo por `<img src={logoVaiven} alt="Vaivén" className="h-6 w-auto object-contain opacity-90 hover:opacity-100 transition-opacity" />`.
+4. `src/components/PhoneSimulator.tsx`: importa `logoVaiven` y reemplaza `<h3 className="text-[26px] font-bold tracking-tight">Vaivén</h3>` en el header superior de `HomeScreen` por `<img src={logoVaiven} alt="Vaivén" className="h-6 w-auto object-contain" />`, alineado con `items-center` junto al pill `Bs. · VES`.
+
+ARCHIVOS A REVISAR:
+[Pegar aquí: index.html, src/components/Navbar.tsx, src/components/Footer.tsx, src/components/PhoneSimulator.tsx (imports + header de HomeScreen), .ai/ARCHITECTURE.md §3–§4]
+
+REVISA ESPECÍFICAMENTE:
+1. **Seguridad y Configuración `<head>`:** ¿Hay meta tags duplicados, rutas rotas, riesgo en el manejo de assets o discrepancias con Vite / Cloudflare Pages? ¿Falta enlazar `icon-512x512.png` en un futuro Web App Manifest para la PWA?
+2. **Accesibilidad y Jerarquía Semántica:** ¿El cambio de `<h3>Vaivén</h3>` a `<img>` dentro de `PhoneSimulator.tsx` afecta el árbol de encabezados (`h1` → `h3`/`h4`) o lectores de pantalla? ¿El enlace del `Navbar` conserva `aria-label`, foco visible y área táctil adecuada sin deformar el layout (`shrink-0`)?
+3. **Casos Borde de Layout y Contraste:** En `400x100` (ratio 4:1), ¿`h-8 md:h-9 w-auto` (Navbar) y `h-6 w-auto` (Footer y PhoneSimulator) evitan desbordamiento en viewports de 320px–375px? ¿La alineación vertical con el pill `Bs. · VES` es correcta?
+4. **Cumplimiento de `ARCHITECTURE.md` y Alcance:** Confirma que no se alteró ningún otro componente, regla de negocio del simulador ni token de paleta.
+
+FORMATO DE RESPUESTA:
+Para cada hallazgo: 🔴 Crítico / 🟡 Medio / 🟢 Sugerencia — Archivo:Línea — Problema — Solución concreta en código.
+```
+
+---
+
+## Auditoría anterior: Paleta Obsidian + Electric Blue y retiro del pitch de 3 actos (ADR #21)
 
 ```
 Actúa como Auditor Senior de Frontend Fintech (React 19 + TypeScript estricto + Tailwind v4). Revisa la migración de paleta de la landing de "Vaivén".

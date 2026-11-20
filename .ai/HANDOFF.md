@@ -1,11 +1,47 @@
 # Handoff — Estado del Proyecto Vaivén
 
-> **Última actualización:** 2026-11-18
-> **Actualizado por:** Claude (Opus 5.5) — Paleta Obsidian + Electric Blue y retiro del pitch de 3 actos (ADR #21)
+> **Última actualización:** 2026-11-20
+> **Actualizado por:** Antigravity — Integración de logotipo y favicons oficiales
 
 ---
 
 ## ✅ Listo para Revisión
+
+### 0000. Integración de logotipo y favicons oficiales
+
+| Campo | Detalle |
+|---|---|
+| **Módulo / feature** | Landing (`index.html`, `Navbar.tsx`, `Footer.tsx`) y Simulador (`PhoneSimulator.tsx`) |
+| **Rama** | `develop` (sin commit) |
+| **Fecha** | 2026-11-20 |
+| **Verificación** | `npx tsc -p tsconfig.app.json --noEmit` ✅ · `npm run build` (`tsc -b && vite build`) ✅ · `npm run lint` (`oxlint`): 0 errores, 2 warnings `react(refs)` preexistentes en `PhoneSimulator.tsx` |
+
+**Archivos modificados**
+
+```
+index.html                        — Reemplazado /favicon.svg por /favicon.ico, /favicon-32x32.png y /apple-touch-icon.png;
+                                    mantiene <meta name="theme-color" content="#09090B" /> sin duplicados
+src/components/Navbar.tsx         — Importa logoVaiven (../assets/images/logo-vaiven.png); reemplaza el ícono "V" + texto por <img>
+                                    con className="h-8 md:h-9 w-auto object-contain" y enlace con "flex items-center shrink-0"
+src/components/Footer.tsx         — Importa logoVaiven; reemplaza el bloque de logo inferior izquierdo por <img> con
+                                    className="h-6 w-auto object-contain opacity-90 hover:opacity-100 transition-opacity"
+src/components/PhoneSimulator.tsx — Importa logoVaiven; reemplaza el <h3>Vaivén</h3> del header de HomeScreen por <img> con
+                                    className="h-6 w-auto object-contain" alineado con items-center junto a "Bs. · VES"
+.ai/HANDOFF.md                    — Este archivo
+.ai/CLAUDE_REQUEST.md             — Prompt de auditoría actualizado para logotipo y favicons
+.ai/ARCHITECTURE.md               — Estructura de proyecto actualizada con los nuevos assets en public/ y src/assets/images/
+```
+
+| Decisiones técnicas | |
+|---|---|
+| Import estático con Vite | `logo-vaiven.png` se importa como módulo ES desde `../assets/images/logo-vaiven.png` (tipado por `vite/client` en `tsconfig.app.json`), permitiendo hashing automático en `dist/assets/` |
+| Sin duplicación de `theme-color` | Se reordenó `<meta name="theme-color" content="#09090B" />` junto a los favicons reemplazando la etiqueta previa para no duplicar el meta tag |
+| Alcance estricto | No se modificó ningún otro componente, texto ni regla de estilo fuera de los 4 archivos solicitados y la documentación `.ai/` |
+
+| Puntos críticos / Riesgos | |
+|---|---|
+| `public/icon-512x512.png` y `public/favicon.svg` | `public/icon-512x512.png` quedó copiado a `dist/` pero aún no existe `manifest.webmanifest` enlazado; `public/favicon.svg` figuraba eliminado (`D`) en `git status` previo |
+| Verificación visual pendiente | Verificado por typecheck, build y lint; pendiente inspección visual en navegador (desktop y móvil) para confirmar proporción y contraste del PNG sobre Obsidian |
 
 ### 000. Paleta Obsidian + Electric Blue, sin pitch de 3 actos (ADR #21)
 
@@ -213,3 +249,5 @@ Mini-ledger, PIN, comprobantes, muro, recargas/retiros y Split Bill (ADR #16). L
 | 2026-11-17 | Claude (Opus 5.5) | Landing/demo solo Bs, paleta Obsidian, `schema.prisma` | ✅ Lista para revisión |
 | 2026-11-18 | Antigravity (Claude Opus 5.5) | Simulador: referencia USD a tasa BCV + Calculadora BCV bimodal (ADR #19) | ✅ Lista para revisión |
 | 2026-11-18 | Antigravity | Landing (Hero + Pitch Narrativo en 3 Actos) + Regla de velocidad para el PIN en `PhoneSimulator.tsx` (ADR #20) | ✅ Lista para revisión |
+| 2026-11-18 | Claude (Opus 5.5) | Paleta Obsidian + Electric Blue y retiro del pitch de 3 actos (ADR #21) | ✅ Lista para revisión |
+| 2026-11-20 | Antigravity | Integración de logotipo y favicons oficiales (`index.html`, `Navbar`, `Footer`, `PhoneSimulator`) | ✅ Lista para revisión |
