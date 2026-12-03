@@ -1,121 +1,157 @@
-import {
-  Banknote,
-  Landmark,
-  Zap,
-  ShieldCheck,
-  Smartphone,
-  Globe,
-} from 'lucide-react'
 import type { ReactNode } from 'react'
+import { ArrowRight } from 'lucide-react'
+import { SpeedVignette, FeeVignette, PrivacyVignette } from './ChapterVignettes'
+import Button from './ui/Button'
 
-interface Feature {
-  icon: ReactNode
-  title: string
-  description: string
-  accent: 'electric' | 'cloud'
+interface FeaturesProps {
+  onJoinBeta: () => void
 }
 
-const features: Feature[] = [
+interface Chapter {
+  id: string
+  index: string
+  kicker: string
+  title: string
+  body: string
+  vignette: ReactNode
+}
+
+const CHAPTERS: readonly Chapter[] = [
   {
-    icon: <Banknote className="w-6 h-6" />,
-    title: '0% Comisión P2P',
-    description:
-      'Envía dinero a tus amigos sin pagar comisión. Entre personas dentro de Vaivén, transferir es completamente gratis.',
-    accent: 'electric',
+    id: 'instantaneo',
+    index: '01',
+    kicker: 'Instantáneo',
+    title: 'Eliges a tu amigo, escribes el monto y ya llegó.',
+    body: 'Sin números de cuenta, sin captures, sin esperar a que el banco confirme. El envío entre usuarios de Vaivén se asienta en menos de un segundo.',
+    vignette: <SpeedVignette />,
   },
   {
-    icon: <Landmark className="w-6 h-6" />,
-    title: 'Recarga y Retira a tu Banco',
-    description:
-      'Recarga tu saldo desde tu banco y retíralo cuando quieras con validación dedicada en cada operación.',
-    accent: 'cloud',
+    id: 'sin-comision',
+    index: '02',
+    kicker: 'Sin comisión',
+    title: 'Lo que envías es exactamente lo que recibe.',
+    body: 'Entre personas dentro de Vaivén, transferir no cuesta nada. Ni porcentaje, ni tarifa fija, ni letra pequeña.',
+    vignette: <FeeVignette />,
   },
   {
-    icon: <Zap className="w-6 h-6" />,
-    title: 'Pagos Instantáneos',
-    description:
-      'El dinero llega en menos de un segundo. Sin esperas, sin intermediarios. Transacciones atómicas con doble entrada contable.',
-    accent: 'electric',
-  },
-  {
-    icon: <ShieldCheck className="w-6 h-6" />,
-    title: 'Blindaje Total',
-    description:
-      'Envíos rápidos a tus amigos agendados, PIN de seguridad para nuevos destinatarios, montos ocultos en el muro social y libro mayor inmutable.',
-    accent: 'cloud',
-  },
-  {
-    icon: <Smartphone className="w-6 h-6" />,
-    title: 'Hecha para Datos Móviles',
-    description:
-      'Liviana y rápida incluso con conexión inestable. Si la red se cae a mitad de un pago, nunca se cobra dos veces.',
-    accent: 'electric',
-  },
-  {
-    icon: <Globe className="w-6 h-6" />,
-    title: 'Preparada para Escalar',
-    description:
-      'Hoy, pagos entre amigos. Mañana: división automática de cuentas, cobros en comercios y conexión directa con los bancos.',
-    accent: 'cloud',
+    id: 'muro',
+    index: '03',
+    kicker: 'Privacidad social',
+    title: 'Tus amigos ven la pizza. Nunca cuánto costó.',
+    body: 'El muro social está reservado para la experiencia dentro de la app: muestra quién pagó a quién y la nota, jamás montos ni moneda.',
+    vignette: <PrivacyVignette />,
   },
 ]
 
-const accentMap = {
-  electric: {
-    iconBg: 'bg-electric-tint',
-    iconText: 'text-electric-400',
-    border: 'hover:border-electric-line',
-    glow: 'group-hover:shadow-electric-500/5',
+const ALSO: readonly { title: string; body: string }[] = [
+  {
+    title: 'Recarga y retira a tu banco',
+    body: 'Cada operación se valida con un operador dedicado; las referencias duplicadas se rechazan solas.',
   },
-  cloud: {
-    iconBg: 'bg-cloud-100/10',
-    iconText: 'text-cloud-100',
-    border: 'hover:border-cloud-100/20',
-    glow: 'group-hover:shadow-cloud-100/5',
+  {
+    title: 'Hecha para datos móviles',
+    body: 'Liviana con conexión inestable. Si la red se cae a mitad de un pago, nunca se cobra dos veces.',
   },
-}
+  {
+    title: 'Preparada para crecer',
+    body: 'Hoy, pagos entre amigos en Beta cerrada. Después: dividir cuentas, pagar en comercios y conexión con bancos.',
+  },
+]
 
-export default function Features() {
+export default function Features({ onJoinBeta }: FeaturesProps) {
   return (
-    <section id="features" className="py-24 relative">
-      {/* Accent divider (same style as Security) */}
-      <div className="divider-electric" aria-hidden="true" />
+    <section
+      id="features"
+      aria-labelledby="features-title"
+      className="relative scroll-mt-16 border-t border-white/[0.08] py-16 sm:py-24 lg:py-32"
+    >
+      <div className="mx-auto max-w-7xl px-5 sm:px-8">
+        {/* Editorial header */}
+        <header className="grid grid-cols-1 gap-5 md:grid-cols-12 md:items-end md:gap-8 lg:gap-10">
+          <div className="md:col-span-7">
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-electric-400">
+              Beta cerrada · ¿Por qué Vaivén?
+            </p>
+            <h2
+              id="features-title"
+              className="mt-3 text-3xl font-extrabold leading-[1.06] tracking-[-0.03em] text-balance text-cloud-100 sm:mt-4 sm:text-4xl lg:text-5xl"
+            >
+              Compartir con amigos no debería sentirse como un trámite.
+            </h2>
+          </div>
+          <p className="max-w-md text-sm leading-relaxed text-cloud-400 sm:text-base md:col-span-5 lg:col-span-4 lg:col-start-9">
+            Estás explorando nuestra etapa de <span className="font-medium text-cloud-100">Beta cerrada</span>: tres
+            decisiones de producto diseñadas para probarlas primero con tu círculo cercano.
+          </p>
+        </header>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Header */}
-        <div className="text-center max-w-2xl mx-auto mb-16">
-          <p className="text-electric-400 text-sm font-semibold uppercase tracking-wider mb-3">
-            ¿Por qué Vaivén?
-          </p>
-          <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-cloud-100 mb-4">
-            Compartir con amigos no debería{' '}
-            <span className="text-electric-400">sentirse como un trámite</span>
-          </h2>
-          <p className="text-cloud-400 text-base leading-relaxed">
-            Diseñada para la vida real: pagos inmediatos entre amigos, cero fricción y
-            privacidad absoluta en cada salida.
-          </p>
+        {/* Chapters: 1 col mobile, 6/6 tablet (md), 2/4/5 desktop (lg) */}
+        <ol className="mt-12 sm:mt-16 lg:mt-20">
+          {CHAPTERS.map((chapter) => (
+            <li
+              key={chapter.id}
+              id={chapter.id}
+              className="grid scroll-mt-24 grid-cols-1 gap-6 border-t border-white/[0.08] py-10 sm:gap-8 sm:py-16 md:grid-cols-12 md:items-center md:gap-8 lg:items-start lg:gap-10 lg:py-20"
+            >
+              <p
+                aria-hidden="true"
+                className="hidden text-6xl font-extrabold leading-none tracking-tighter tabular-nums text-white/[0.09] lg:col-span-2 lg:block lg:text-8xl"
+              >
+                {chapter.index}
+              </p>
+              <div className="md:col-span-6 lg:col-span-4">
+                <div className="flex items-baseline gap-3">
+                  <span
+                    aria-hidden="true"
+                    className="text-sm font-bold tabular-nums text-white/25 lg:hidden"
+                  >
+                    {chapter.index}
+                  </span>
+                  <p className="text-xs font-semibold uppercase tracking-[0.2em] text-electric-400">
+                    {chapter.kicker}
+                  </p>
+                </div>
+                <h3 className="mt-3 text-2xl font-bold leading-tight tracking-tight text-balance text-cloud-100 sm:text-3xl">
+                  {chapter.title}
+                </h3>
+                <p className="mt-4 max-w-md text-sm leading-relaxed text-cloud-400 sm:mt-5 sm:text-base">
+                  {chapter.body}
+                </p>
+              </div>
+              <div className="md:col-span-6 lg:col-span-5 lg:col-start-8">{chapter.vignette}</div>
+            </li>
+          ))}
+        </ol>
+
+        {/* Secondary benefits as a quiet text row */}
+        <div className="grid grid-cols-1 gap-6 border-t border-white/[0.08] pt-10 sm:gap-8 sm:pt-12 lg:grid-cols-12 lg:gap-10">
+          <h3 className="text-xs font-semibold uppercase tracking-[0.2em] text-cloud-400 lg:col-span-2 lg:pt-1">
+            Y además
+          </h3>
+          <dl className="grid grid-cols-1 gap-6 sm:grid-cols-2 sm:gap-8 lg:col-span-10 lg:grid-cols-3">
+            {ALSO.map((item) => (
+              <div key={item.title}>
+                <dt className="text-base font-semibold text-cloud-100">{item.title}</dt>
+                <dd className="mt-2 text-sm leading-relaxed text-cloud-400">{item.body}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
 
-        {/* Features Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {features.map((f, i) => {
-            const a = accentMap[f.accent]
-            return (
-              <div
-                key={i}
-                className={`group p-6 surface transition-all duration-300 ${a.border} hover:bg-obsidian-800 ${a.glow} hover:shadow-xl`}
-              >
-                <div
-                  className={`w-12 h-12 rounded-xl ${a.iconBg} ${a.iconText} flex items-center justify-center mb-4`}
-                >
-                  {f.icon}
-                </div>
-                <h3 className="text-base font-bold text-cloud-100 mb-2">{f.title}</h3>
-                <p className="text-sm text-cloud-400 leading-relaxed">{f.description}</p>
-              </div>
-            )
-          })}
+        {/* Closed beta bridge CTA */}
+        <div className="mt-12 flex flex-col items-start justify-between gap-6 border-t border-white/[0.08] pt-8 sm:mt-16 sm:pt-10 md:flex-row md:items-center">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-electric-400">
+              Acceso anticipado · Beta cerrada
+            </p>
+            <p className="mt-2 text-base font-semibold tracking-tight text-cloud-100 sm:text-lg">
+              Abrimos cupos por lotes para los primeros grupos de amigos en Venezuela.
+            </p>
+          </div>
+          <Button className="w-full shrink-0 sm:w-auto" onClick={onJoinBeta}>
+            Únete a la Beta
+            <ArrowRight className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+          </Button>
         </div>
       </div>
     </section>

@@ -1,6 +1,6 @@
 # Arquitectura de Vaivén — Documento Maestro
 
-> **Última actualización:** 2026-11-20 — Integración de logotipo y favicons oficiales (`logo-vaiven.png`, `favicon.ico`, `favicon-32x32.png`, `apple-touch-icon.png`, `icon-512x512.png`). Anterior: 2026-11-18 — Paleta Obsidian + Electric Blue (ADR #21), Simulador: referencia USD a tasa BCV y Calculadora BCV bimodal (ADR #19), alineación con el PRD (ADR #6–#14), paleta Obsidian (ADR #15), demo solo en Bs (ADR #16–#17), `schema.prisma` (ADR #18)
+> **Última actualización:** 2026-12-03 — Retiro de la muestra del muro social en landing y refuerzo de Beta cerrada en `Features` y `Security` (ADR #22 rev. 2). Anterior: 2026-11-20 — Integración de logotipo y favicons oficiales (`logo-vaiven.png`, `favicon.ico`, `favicon-32x32.png`, `apple-touch-icon.png`, `icon-512x512.png`). Anterior: 2026-11-18 — Paleta Obsidian + Electric Blue (ADR #21), Simulador: referencia USD a tasa BCV y Calculadora BCV bimodal (ADR #19), alineación con el PRD (ADR #6–#14), paleta Obsidian (ADR #15), demo solo en Bs (ADR #16–#17), `schema.prisma` (ADR #18)
 > **Responsable:** Equipo Vaivén (4 desarrolladores)
 >
 > **Jerarquía de fuentes:** en reglas de producto y de negocio manda el **PRD**. Este documento traduce el PRD a decisiones técnicas (stack, schema, constraints). Si encuentras una contradicción entre ambos, el PRD gana: corrige este archivo y registra el cambio en un ADR (§8).
@@ -83,13 +83,22 @@ vaiven-prototipo/
     ├── assets/
     │   └── images/
     │       └── logo-vaiven.png        ← Logotipo oficial (Navbar, Footer, PhoneSimulator)
+    ├── lib/
+    │   └── money.ts                   ← Helpers de dinero compartidos (enteros, BCV_RATE)
+    ├── hooks/
+    │   └── use-scroll-spy.ts          ← Scroll spy (IntersectionObserver) para Navbar
     └── components/
+        ├── ui/
+        │   ├── Button.tsx             ← Botón base (primary/ghost)
+        │   └── Skeleton.tsx           ← Placeholder de carga
         ├── Navbar.tsx
         ├── Hero.tsx
+        ├── BetaModal.tsx              ← Sheet móvil / modal desktop de Beta cerrada (empty/loading/error/success)
         ├── PhoneSimulator.tsx         ← ⭐ Simulador interactivo (wallet/send/wall)
-        ├── Features.tsx
-        ├── Security.tsx
-        └── Footer.tsx
+        ├── Features.tsx               ← 3 capítulos editoriales (#instantaneo, #sin-comision, #muro) + CTA Beta cerrada
+        ├── ChapterVignettes.tsx       ← SpeedVignette, FeeVignette, PrivacyVignette (sin muestra del muro)
+        ├── Security.tsx               ← Índice editorial + cita destacada + CTA secundario Beta cerrada
+        └── Footer.tsx                 ← CTA de cierre + línea de tiempo
 ```
 
 **Hosting actual:** Cloudflare Pages. Dominio de producción: `vaiven.io`.
@@ -595,3 +604,4 @@ CREATE TRIGGER audit_log_immutable BEFORE UPDATE OR DELETE ON "AuditLog"
 | 19 | 2026-11-18 | **Simulador:** vuelve el USD **solo como referencia BCV** (RN-02): equivalente `≈ $X USD · Ref. BCV` bajo el saldo de Billetera y **Calculadora BCV** informativa en una vista bimodal con *Dividir Cuenta* (etiquetada "Fase 2"). Constante `BCV_RATE` como fuente única de la tasa demo; el umbral de cuatro ojos se deriva de ella. Icono de la pestaña: `Calculator`. Sigue sin haber saldo USD, envíos USD ni conversión (RN-01, RN-04) | Petición explícita alineada con el PRD (RN-01, RN-02, RN-04), que prevalece. Revierte parcialmente el ADR #17 **solo en el simulador**; los textos de la landing no se tocan en este paso |
 | 20 | 2026-11-18 | **Landing + Simulador:** nuevo copy del Hero (H1 directo, subtítulo sin tecnicismos, único CTA `"Únete a la Beta →"` + 3 beneficios), pitch narrativo en 3 actos en `Features.tsx`, eliminación de toda mención a `"Pago Móvil"` en la landing y **regla de velocidad del PIN en `PhoneSimulator.tsx`** (envío directo sin PIN a amigos agendados; PIN de 6 dígitos solo para destinatarios no agendados y retiros) | Priorizar conversión, claridad narrativa y velocidad de pago entre amigos; el PRD se actualizará posteriormente para reflejar la regla de velocidad del PIN |
 | 21 | 2026-11-18 | **Paleta Obsidian + Electric Blue** (`#3B82F6` / hover `#2563EB` / texto `#60A5FA`) sustituye por completo al Yellow Sun en landing y demo; botones en `#2563EB` (hover `#1D4ED8`) para cumplir AA con texto blanco; tokens `electric-*`, tarjetas `#111114`. Se quita el pitch de 3 actos y se añade la línea de acento sobre Características (`.divider-electric`, misma que Seguridad) | Petición de los fundadores. Supera la parte de acento del ADR #15 |
+| 22 | 2026-12-03 | **Landing editorial (Beta cerrada):** se eliminan las grillas de tarjetas iguales y toda muestra del muro social fuera de la demo (`PhoneSimulator`). Hero en grilla de 12 columnas con propuestas de valor integradas; Features → 3 capítulos numerados (`PrivacyVignette` sin feed de ejemplo) + banda de cierre con CTA `"Únete a la Beta"`; Security → índice editorial con enfoque de Beta cerrada + CTA secundario (`ghost`); Footer → CTA + línea de tiempo. Helpers de dinero en `src/lib/money.ts`; componentes base en `src/components/ui/` | Petición de los fundadores (quitar aspecto de plantilla, reservar el muro para la demo y conectar Características/Seguridad con la Beta cerrada). Paleta del ADR #21 sin cambios |

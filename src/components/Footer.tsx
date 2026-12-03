@@ -1,71 +1,81 @@
+import { ArrowRight } from 'lucide-react'
 import logoVaiven from '../assets/images/logo-vaiven.png'
+import Button from './ui/Button'
+
+interface FooterProps {
+  onJoinBeta: () => void
+}
 
 const CURRENT_YEAR = new Date().getFullYear()
 
-const phases = [
-  { label: 'Hoy', title: 'Demo interactiva', status: 'current' as const },
-  { label: 'Próximo', title: 'Pagos P2P al instante', status: 'upcoming' as const },
-  { label: 'Luego', title: 'Beta cerrada', status: 'upcoming' as const },
-  { label: 'Después', title: 'Comercios y bancos', status: 'upcoming' as const },
+type PhaseStatus = 'current' | 'upcoming'
+
+const PHASES: readonly { label: string; title: string; status: PhaseStatus }[] = [
+  { label: 'Hoy', title: 'Demo interactiva', status: 'current' },
+  { label: 'Próximo', title: 'al instante', status: 'upcoming' },
+  { label: 'Luego', title: 'Beta cerrada', status: 'upcoming' },
+  { label: 'Después', title: 'Comercios y bancos', status: 'upcoming' },
 ]
 
-export default function Footer() {
+export default function Footer({ onJoinBeta }: FooterProps) {
   return (
-    <footer className="py-16 relative bg-obsidian-950/60">
-      {/* Divider */}
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-2/3 h-px bg-gradient-to-r from-transparent via-white/10 to-transparent" />
-
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Roadmap */}
-        <div className="mb-16">
-          <p className="text-center text-sm font-semibold text-cloud-400 uppercase tracking-wider mb-8">
-            Hoja de ruta
-          </p>
-          <div className="flex flex-wrap items-center justify-center gap-3">
-            {phases.map((phase, i) => (
-              <div key={i} className="flex items-center gap-3">
-                <div
-                  className={`px-4 py-2 rounded-full text-xs font-semibold transition-all ${
-                    phase.status === 'current'
-                      ? 'bg-electric-tint text-electric-400 ring-1 ring-electric-line shadow-lg shadow-electric-500/10'
-                      : 'surface text-cloud-400'
-                  }`}
-                >
-                  <span className="font-bold">{phase.label}</span>
-                  <span className="hidden sm:inline text-cloud-300 ml-1.5">— {phase.title}</span>
-                </div>
-                {i < phases.length - 1 && (
-                  <div className="w-6 h-px bg-white/10 hidden sm:block" />
-                )}
-              </div>
-            ))}
+    <footer className="relative border-t border-white/[0.08] bg-obsidian-950/60">
+      <div className="mx-auto max-w-7xl px-5 py-16 sm:px-8 sm:py-24 lg:py-28">
+        {/* Closing CTA */}
+        <div className="grid grid-cols-1 gap-8 md:grid-cols-12 md:items-end md:gap-10">
+          <h2 className="text-3xl font-extrabold leading-[1.06] tracking-[-0.03em] text-balance text-cloud-100 sm:text-4xl md:col-span-8 lg:text-5xl xl:text-6xl">
+            La beta abre por invitación. <span className="text-cloud-400">Guarda tu lugar.</span>
+          </h2>
+          <div className="md:col-span-4 md:justify-self-end">
+            <Button className="w-full sm:w-auto" onClick={onJoinBeta}>
+              Únete a la Beta
+              <ArrowRight className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+            </Button>
           </div>
         </div>
 
-        {/* Bottom */}
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-6 pt-8 border-t border-white/[0.08]">
-          {/* Logo */}
-          <img
-            src={logoVaiven}
-            alt="Vaivén"
-            className="h-6 w-auto object-contain opacity-90 hover:opacity-100 transition-opacity"
-          />
+        {/* Roadmap timeline: vertical on mobile/sm, 4-col horizontal on tablet (md) & desktop */}
+        <div className="mt-16 sm:mt-20 lg:mt-24">
+          <h3 className="text-xs font-semibold uppercase tracking-[0.2em] text-cloud-400">Hoja de ruta</h3>
+          <ol className="mt-8 grid grid-cols-1 md:grid-cols-4">
+            {PHASES.map((phase) => {
+              const current = phase.status === 'current'
+              return (
+                <li
+                  key={phase.label}
+                  aria-current={current ? 'step' : undefined}
+                  className={`relative border-l pb-8 pl-6 last:pb-0 md:border-t md:border-l-0 md:pt-6 md:pr-6 md:pb-0 md:pl-0 ${current ? 'border-electric-500' : 'border-white/10'
+                    }`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`absolute top-0 -left-[5px] h-2.5 w-2.5 rounded-full md:-top-[5px] md:left-0 ${current ? 'bg-electric-500 ring-4 ring-electric-500/20' : 'bg-obsidian-600'
+                      }`}
+                  />
+                  <p
+                    className={`text-xs font-semibold uppercase tracking-[0.16em] ${current ? 'text-electric-400' : 'text-cloud-400'
+                      }`}
+                  >
+                    {phase.label}
+                  </p>
+                  <p className="mt-2 text-base font-semibold text-cloud-100">{phase.title}</p>
+                </li>
+              )
+            })}
+          </ol>
+        </div>
 
-          {/* Status */}
-          <div className="flex items-center gap-2">
-            <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-electric-600 opacity-75" />
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-electric-500" />
-            </span>
-            <span className="text-xs text-cloud-400">
-              En construcción — La red social de pagos de Venezuela
-            </span>
-          </div>
-
-          {/* Copyright */}
-          <p className="text-xs text-cloud-400">
-            © {CURRENT_YEAR} Vaivén. Hecho en 🇻🇪
-          </p>
+        {/* Bottom bar */}
+        <div className="mt-16 flex flex-col items-start gap-5 border-t border-white/[0.08] pt-8 sm:mt-20 md:flex-row md:items-center md:justify-between">
+          <a
+            href="#top"
+            aria-label="Vaivén, volver arriba"
+            className="inline-flex min-h-10 items-center rounded-lg opacity-90 transition-opacity duration-150 hover:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-electric-400"
+          >
+            <img src={logoVaiven} alt="Vaivén" className="h-6 w-auto object-contain" />
+          </a>
+          <p className="text-xs text-cloud-400">En construcción — La red social de pagos de Venezuela</p>
+          <p className="text-xs text-cloud-400">© {CURRENT_YEAR} Vaivén. Hecho en 🇻🇪</p>
         </div>
       </div>
     </footer>

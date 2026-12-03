@@ -42,6 +42,15 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import logoVaiven from '../assets/images/logo-vaiven.png'
+import {
+  BCV_RATE,
+  BCV_RATE_LABEL,
+  bsToUsdMinor,
+  formatMoney,
+  formatUsdRef,
+  groupWhole,
+  usdToBsMinor,
+} from '../lib/money'
 
 /* ═══════════════════════════════════════════════════════════════════
  * Vaivén — PhoneSimulator (Obsidian Edition · ADR #15–#17)
@@ -184,41 +193,33 @@ const HIGHLIGHT_MS = 4000
 const MAX_INTEGER_DIGITS = 9
 const CURRENCY: CurrencyCode = 'BS'
 /**
- * BCV reference rate for the demo, in Bs. céntimos per 1 USD (236_45 → 1 USD = Bs. 236,45).
- * Illustrative value — in production it comes from the latest `BcvRate` (PRD RN-03).
- * Used ONLY to display USD equivalents and derive USD thresholds (RN-02 / RN-04).
- */
-const BCV_RATE = 236_45
-/**
  * Four-eyes threshold (PRD RN-17): above the BCV equivalent of 50 USD, two distinct
  * operators must approve. Derived from BCV_RATE (→ Bs. 11.822,50 at the demo rate).
  */
 const FOUR_EYES_THRESHOLD_USD_MINOR = 50_00
 const FOUR_EYES_THRESHOLD_MINOR = Math.floor((FOUR_EYES_THRESHOLD_USD_MINOR * BCV_RATE) / 100)
-const QR_PAYER = 'erika'
+const QR_PAYER = 'andrea'
 
-const USER: Contact = { username: 'daniela', name: 'Daniela Rivas' }
+const USER: Contact = { username: 'fulanito', name: 'Fulanito de Tal' }
 
 const CONTACTS: readonly Contact[] = [
-  { username: 'carlos', name: 'Carlos Mendoza' },
-  { username: 'mariana', name: 'Mariana Pérez' },
-  { username: 'aldemar', name: 'Aldemar Rojas' },
-  { username: 'cesar', name: 'César Lugo' },
-  { username: 'erika', name: 'Erika Salas' },
+  { username: 'jose', name: 'José Rojas' },
+  { username: 'maria', name: 'María González' },
+  { username: 'luis', name: 'Luis Méndez' },
+  { username: 'andrea', name: 'Andrea Vargas' },
 ]
 
 /** Hidden directory: only reachable through exact @username search (anti-enumeration). */
 const DIRECTORY: readonly Contact[] = [
   ...CONTACTS,
-  { username: 'luisa', name: 'Luisa Fernández' },
-  { username: 'jose', name: 'José Gregorio Ruiz' },
+  { username: 'carlos', name: 'Carlos Mendoza' },
   { username: 'valentina', name: 'Valentina Ortiz' },
 ]
 
 const CONCEPTS = [
   { id: 'coffee', emoji: '☕', label: 'Café' },
   { id: 'food', emoji: '🍔', label: 'Comida' },
-  { id: 'match', emoji: '🏓', label: 'Partida' },
+  { id: 'match', emoji: '⚽️', label: 'Partida' },
   { id: 'pana', emoji: '🤝', label: 'Pana' },
 ] as const
 type ConceptId = (typeof CONCEPTS)[number]['id']
@@ -237,41 +238,7 @@ const CALCULATOR_PRESETS: Record<ReferenceUnit, readonly number[]> = {
   USD: [10_00, 20_00, 50_00],
 }
 
-/* ────────────────────── Money helpers (integers only) ────────────────────── */
-function groupWhole(whole: number): string {
-  return whole.toLocaleString('es-VE')
-}
-
-function formatNumber(minor: number, compact = false): string {
-  const abs = Math.abs(minor)
-  const whole = Math.floor(abs / 100)
-  const cents = abs % 100
-  const grouped = groupWhole(whole)
-  if (compact && cents === 0) return grouped
-  return `${grouped},${String(cents).padStart(2, '0')}`
-}
-
-/** Bolívares only: "Bs. 1.450,00". */
-function formatMoney(minor: number, compact = false): string {
-  return `Bs. ${formatNumber(minor, compact)}`
-}
-
-/** USD reference, Venezuelan number format: "$1.234,56". Display-only (RN-02). */
-function formatUsdRef(usdMinor: number, compact = false): string {
-  return `$${formatNumber(usdMinor, compact)}`
-}
-
-const BCV_RATE_LABEL = `1 USD = ${formatMoney(BCV_RATE)}`
-
-/** Bs. céntimos → USD cents at the BCV rate. Floor: never overstates the reference. */
-function bsToUsdMinor(bsMinor: number): number {
-  return Math.floor((bsMinor * 100) / BCV_RATE)
-}
-
-/** USD cents → Bs. céntimos at the BCV rate. */
-function usdToBsMinor(usdMinor: number): number {
-  return Math.floor((usdMinor * BCV_RATE) / 100)
-}
+/* Money helpers (integers only) live in ../lib/money (shared with the landing). */
 
 function formatReference(minor: number, unit: ReferenceUnit, compact = false): string {
   return unit === 'BS' ? formatMoney(minor, compact) : formatUsdRef(minor, compact)
@@ -365,9 +332,15 @@ function isSavedFriend(username: string | null): boolean {
   return CONTACTS.some((contact) => contact.username === username)
 }
 
+const INITIALS_CONNECTORS = new Set(['de', 'del', 'la', 'las', 'los', 'y'])
+
 function initialsOf(name: string): string {
-  return name
-    .split(' ')
+  const parts = name
+    .trim()
+    .split(/\s+/)
+    .filter((part) => !INITIALS_CONNECTORS.has(part.toLowerCase()))
+  const source = parts.length > 0 ? parts : name.trim().split(/\s+/)
+  return source
     .slice(0, 2)
     .map((part) => part.charAt(0))
     .join('')
@@ -451,17 +424,17 @@ function settleActivity(state: BankState, id: string): BankState {
   const wall: WallPost[] =
     item.kind === 'request' && item.counterparty && item.wallVisible
       ? [
-          {
-            id: `post-${id}`,
-            from: item.counterparty,
-            to: USER.username,
-            concept: conceptText(concept),
-            time: 'Ahora',
-            likes: 0,
-            liked: false,
-          },
-          ...state.wall,
-        ]
+        {
+          id: `post-${id}`,
+          from: item.counterparty,
+          to: USER.username,
+          concept: conceptText(concept),
+          time: 'Ahora',
+          likes: 0,
+          liked: false,
+        },
+        ...state.wall,
+      ]
       : state.wall
 
   return {
@@ -476,15 +449,16 @@ function settleActivity(state: BankState, id: string): BankState {
 function createInitialBank(): BankState {
   const activity: ActivityItem[] = [
     {
-      id: 'seed-1', idempotencyKey: 'seed-1', kind: 'p2p_out', title: '@carlos',
-      detail: 'Enviado · Parrilla', concept: { emoji: '🥩', label: 'Parrilla' }, time: '9:15',
-      day: 'today', currency: 'BS', amountMinor: 6_000_00, sign: -1, status: 'COMPLETED',
-      reference: 'VV-310578', counterparty: 'carlos',
+      id: 'seed-1', idempotencyKey: 'seed-1', kind: 'p2p_out', title: '@jose',
+      detail: "Enviado · Gasolina pa' la playa", concept: { emoji: '⛽️', label: "Gasolina pa' la playa" }, time: '9:15',
+      day: 'today', currency: 'BS', amountMinor: 1_250_00, sign: -1, status: 'COMPLETED',
+      reference: 'VV-310578', counterparty: 'jose',
     },
     {
-      id: 'seed-2', idempotencyKey: 'seed-2', kind: 'p2p_in', title: '@mariana',
-      detail: 'Recibido · Alquiler', time: '8:02', day: 'today', currency: 'BS',
-      amountMinor: 28_000_00, sign: 1, status: 'COMPLETED', reference: 'VV-552910', counterparty: 'mariana',
+      id: 'seed-2', idempotencyKey: 'seed-2', kind: 'p2p_out', title: '@luis',
+      detail: 'Enviado · La vaca de los perros', concept: { emoji: '🌭', label: 'La vaca de los perros' }, time: '8:02',
+      day: 'today', currency: 'BS', amountMinor: 2_400_00, sign: -1, status: 'COMPLETED',
+      reference: 'VV-552910', counterparty: 'luis',
     },
     {
       id: 'seed-3', idempotencyKey: 'seed-3', kind: 'topup', title: 'Recarga Pago Móvil',
@@ -492,37 +466,34 @@ function createInitialBank(): BankState {
       amountMinor: 3_500_00, sign: 1, status: 'PENDING', reference: 'VV-118204', externalRef: '458201',
     },
     {
-      id: 'seed-4', idempotencyKey: 'seed-4', kind: 'p2p_in', title: '@erika',
-      detail: 'Recibido · Arepas', time: '19:30', day: 'yesterday', currency: 'BS',
-      amountMinor: 2_000_00, sign: 1, status: 'COMPLETED', reference: 'VV-904417', counterparty: 'erika',
+      id: 'seed-4', idempotencyKey: 'seed-4', kind: 'p2p_in', title: '@maria',
+      detail: 'Recibido · Mitad del Ridery', time: '19:30', day: 'yesterday', currency: 'BS',
+      amountMinor: 1_800_00, sign: 1, status: 'COMPLETED', reference: 'VV-904417', counterparty: 'maria',
     },
     {
-      id: 'seed-5', idempotencyKey: 'seed-5', kind: 'p2p_in', title: '@aldemar',
-      detail: 'Recibido · Cuenta dividida', time: '14:10', day: 'yesterday', currency: 'BS',
-      amountMinor: 4_729_00, sign: 1, status: 'COMPLETED', reference: 'VV-671093', counterparty: 'aldemar',
-    },
-    {
-      id: 'seed-6', idempotencyKey: 'seed-6', kind: 'p2p_out', title: '@cesar',
-      detail: 'Enviado · Torneo', time: '11:05', day: 'yesterday', currency: 'BS',
-      amountMinor: 2_400_00, sign: -1, status: 'COMPLETED', reference: 'VV-287346', counterparty: 'cesar',
+      id: 'seed-5', idempotencyKey: 'seed-5', kind: 'p2p_out', title: '@andrea',
+      detail: 'Enviado · Caimanera', concept: { emoji: '⚽️', label: 'Caimanera' }, time: '14:10',
+      day: 'yesterday', currency: 'BS', amountMinor: 4_500_00, sign: -1, status: 'COMPLETED',
+      reference: 'VV-671093', counterparty: 'andrea',
     },
   ]
 
   // Opening balance + completed seed movements → Bs. 42.500,00
   const ledger: LedgerEntry[] = [
-    { id: 'le-open-bs', txId: 'opening', currency: 'BS', deltaMinor: 16_171_00 },
-    { id: 'le-6', txId: 'seed-6', currency: 'BS', deltaMinor: -2_400_00 },
-    { id: 'le-5', txId: 'seed-5', currency: 'BS', deltaMinor: 4_729_00 },
-    { id: 'le-4', txId: 'seed-4', currency: 'BS', deltaMinor: 2_000_00 },
-    { id: 'le-2', txId: 'seed-2', currency: 'BS', deltaMinor: 28_000_00 },
-    { id: 'le-1', txId: 'seed-1', currency: 'BS', deltaMinor: -6_000_00 },
+    { id: 'le-open-bs', txId: 'opening', currency: 'BS', deltaMinor: 48_850_00 },
+    { id: 'le-5', txId: 'seed-5', currency: 'BS', deltaMinor: -4_500_00 },
+    { id: 'le-4', txId: 'seed-4', currency: 'BS', deltaMinor: 1_800_00 },
+    { id: 'le-2', txId: 'seed-2', currency: 'BS', deltaMinor: -2_400_00 },
+    { id: 'le-1', txId: 'seed-1', currency: 'BS', deltaMinor: -1_250_00 },
   ]
 
   const wall: WallPost[] = [
-    { id: 'post-a', from: 'aldemar', to: 'cesar', concept: '🏓 Torneo del viernes', time: '12 min', likes: 4, liked: false },
-    { id: 'post-b', from: 'mariana', to: 'erika', concept: '🍕 Pizza del jueves', time: '1 h', likes: 7, liked: true },
-    { id: 'post-c', from: 'carlos', to: 'aldemar', concept: "⛽ Gasolina pa' la playa", time: '3 h', likes: 2, liked: false },
-    { id: 'post-d', from: 'cesar', to: 'mariana', concept: '🎂 Vaca para la torta', time: 'Ayer', likes: 11, liked: false },
+    { id: 'post-a', from: 'maria', to: 'andrea', concept: '☕ Cafecito de la tarde', time: '12 min', likes: 4, liked: false },
+    {
+      id: 'post-b', from: 'jose', to: 'luis', concept: "⛽️ Gasolina pa' la playa", time: '1 h', likes: 7, liked: true
+    },
+    { id: 'post-c', from: 'luis', to: 'maria', concept: '🌭 La vaca de los perros', time: '3 h', likes: 2, liked: false },
+    { id: 'post-d', from: 'andrea', to: 'jose', concept: '⚽️ Caimanera', time: 'Ayer', likes: 11, liked: false },
   ]
 
   return { ledger, activity, wall }
@@ -720,14 +691,14 @@ export default function PhoneSimulator() {
         entries: [{ currency: CURRENCY, deltaMinor: -amountMinor }],
         post: wallVisible
           ? {
-              id: `post-${draft.idempotencyKey}`,
-              from: USER.username,
-              to: contact.username,
-              concept: conceptText(concept),
-              time: 'Ahora',
-              likes: 0,
-              liked: false,
-            }
+            id: `post-${draft.idempotencyKey}`,
+            from: USER.username,
+            to: contact.username,
+            concept: conceptText(concept),
+            time: 'Ahora',
+            likes: 0,
+            liked: false,
+          }
           : undefined,
       },
       receipt: {
@@ -1046,9 +1017,8 @@ export default function PhoneSimulator() {
         {/* Active screen */}
         <div
           key={screen}
-          className={`absolute inset-0 flex flex-col ${
-            direction === 'forward' ? 'animate-vv-screen-in' : 'animate-vv-screen-back'
-          }`}
+          className={`absolute inset-0 flex flex-col ${direction === 'forward' ? 'animate-vv-screen-in' : 'animate-vv-screen-back'
+            }`}
         >
           {screen === 'home' && (
             <HomeScreen
@@ -1124,9 +1094,8 @@ export default function PhoneSimulator() {
           <div
             key={toast.id}
             role="status"
-            className={`animate-vv-pop absolute left-1/2 top-12 z-[60] max-w-[300px] -translate-x-1/2 rounded-full px-4 py-2 text-center text-[12px] font-semibold shadow-xl ${
-              toast.tone === 'error' ? 'bg-red-500 text-cloud-100' : 'bg-cloud-100 text-obsidian-900'
-            }`}
+            className={`animate-vv-pop absolute left-1/2 top-12 z-[60] max-w-[300px] -translate-x-1/2 rounded-full px-4 py-2 text-center text-[12px] font-semibold shadow-xl ${toast.tone === 'error' ? 'bg-red-500 text-cloud-100' : 'bg-cloud-100 text-obsidian-900'
+              }`}
           >
             {toast.message}
           </div>
@@ -1203,9 +1172,8 @@ function FloatingNav({ active, onSelect }: { active: NavTab; onSelect: (tab: Nav
             aria-label={label}
             aria-current={isActive ? 'page' : undefined}
             onClick={() => onSelect(tab)}
-            className={`flex h-11 w-11 items-center justify-center rounded-full transition active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-electric-400 ${
-              isActive ? 'bg-cloud-100 text-obsidian-900' : 'text-zinc-400 hover:text-cloud-100'
-            }`}
+            className={`flex h-11 w-11 items-center justify-center rounded-full transition active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-electric-400 ${isActive ? 'bg-cloud-100 text-obsidian-900' : 'text-zinc-400 hover:text-cloud-100'
+              }`}
           >
             <Icon className="h-5 w-5" strokeWidth={isActive ? 2.2 : 1.8} />
           </button>
@@ -1279,7 +1247,7 @@ function HomeScreen({
         <div className="mt-3 flex items-end justify-between">
           <div className="min-w-0">
             <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-zinc-400">Saldo disponible</p>
-            <p key={balances.BS} className="animate-vv-pop text-[30px] font-bold leading-tight tracking-tight">
+            <p key={balances.BS} className="animate-vv-pop text-[30px] font-bold leading-tight tracking-tight tabular-nums">
               {hideBalance ? '••••••' : formatMoney(balances.BS)}
             </p>
             <p className="truncate text-xs text-zinc-400">Bolívares · 0% comisión entre usuarios</p>
@@ -1302,9 +1270,8 @@ function HomeScreen({
               type="button"
               aria-pressed={mode === option}
               onClick={() => onOpenSend(null, option)}
-              className={`rounded-full py-2.5 text-sm font-semibold transition active:scale-[0.97] ${
-                mode === option ? 'bg-cloud-100 text-obsidian-900' : 'bg-obsidian-800 text-cloud-100 hover:bg-zinc-800'
-              }`}
+              className={`rounded-full py-2.5 text-sm font-semibold transition active:scale-[0.97] ${mode === option ? 'bg-cloud-100 text-obsidian-900' : 'bg-obsidian-800 text-cloud-100 hover:bg-zinc-800'
+                }`}
             >
               {option === 'send' ? 'Enviar' : 'Solicitar'}
             </button>
@@ -1348,7 +1315,7 @@ function HomeScreen({
       {/* ── White sheet ── */}
       <div
         ref={sheetRef}
-        className="vv-no-scrollbar relative flex-1 overflow-y-auto rounded-t-[32px] bg-cloud-100 px-5 pb-28 pt-6 text-zinc-900"
+        className="vv-no-scrollbar relative flex-1 overflow-y-auto rounded-t-[32px] bg-cloud-100 px-5 pb-32 pt-6 text-zinc-900"
       >
         <div className="grid grid-cols-4 gap-2">
           {quickActions.map(({ id, icon: Icon, label }) => (
@@ -1384,9 +1351,8 @@ function HomeScreen({
                 role="tab"
                 aria-selected={activityTab === tab}
                 onClick={() => onActivityTabChange(tab)}
-                className={`rounded-full py-2 text-[12px] font-semibold transition ${
-                  activityTab === tab ? 'bg-obsidian-900 text-cloud-100' : 'text-zinc-600 hover:text-zinc-900'
-                }`}
+                className={`rounded-full py-2 text-[12px] font-semibold transition ${activityTab === tab ? 'bg-obsidian-900 text-cloud-100' : 'text-zinc-600 hover:text-zinc-900'
+                  }`}
               >
                 {tab === 'mine' ? 'Mis Movimientos' : 'Muro Social'}
               </button>
@@ -1466,9 +1432,8 @@ function MovementRow({
 
   return (
     <li
-      className={`-mx-2 flex items-center gap-3 rounded-2xl px-2 py-2.5 transition-colors ${
-        highlighted ? 'animate-slide-up bg-white' : ''
-      }`}
+      className={`-mx-2 flex items-center gap-3 rounded-2xl px-2 py-2.5 transition-colors ${highlighted ? 'animate-slide-up bg-white' : ''
+        }`}
     >
       {item.counterparty ? (
         <Avatar username={item.counterparty} tone="light" />
@@ -1493,7 +1458,7 @@ function MovementRow({
         )}
       </div>
       <div className="shrink-0 text-right">
-        <p className={`text-[13px] font-semibold ${amountClass}`}>
+        <p className={`text-[13px] font-semibold tabular-nums ${amountClass}`}>
           {item.sign > 0 ? '+' : '-'}
           {formatMoney(item.amountMinor)}
         </p>
@@ -1526,9 +1491,8 @@ function WallList({
           return (
             <li
               key={post.id}
-              className={`-mx-2 flex gap-3 rounded-2xl px-2 py-3 ${
-                post.id === `post-${highlightId ?? ''}` ? 'animate-slide-up bg-white' : ''
-              }`}
+              className={`-mx-2 flex gap-3 rounded-2xl px-2 py-3 ${post.id === `post-${highlightId ?? ''}` ? 'animate-slide-up bg-white' : ''
+                }`}
             >
               <div className="flex shrink-0 -space-x-3">
                 <span className="rounded-full ring-2 ring-cloud-100">
@@ -1552,9 +1516,8 @@ function WallList({
                     onClick={() => onToggleLike(post.id)}
                     aria-pressed={post.liked}
                     aria-label={`Me gusta (${post.likes})`}
-                    className={`flex items-center gap-1 text-[11px] font-semibold transition active:scale-90 ${
-                      post.liked ? 'text-red-500' : 'text-zinc-600 hover:text-zinc-900'
-                    }`}
+                    className={`flex items-center gap-1 text-[11px] font-semibold transition active:scale-90 ${post.liked ? 'text-red-500' : 'text-zinc-600 hover:text-zinc-900'
+                      }`}
                   >
                     <Heart className="h-3.5 w-3.5" fill={post.liked ? 'currentColor' : 'none'} />
                     {post.likes}
@@ -1708,9 +1671,8 @@ function SendScreen({
               onClick={() =>
                 onDraftChange((current) => ({ ...current, conceptId: selected ? null : concept.id }))
               }
-              className={`shrink-0 rounded-full border px-3.5 py-2 text-[13px] font-medium transition active:scale-95 ${
-                selected ? 'border-cloud-100 bg-cloud-100 text-obsidian-900' : 'border-zinc-800 bg-obsidian-800 text-zinc-200 hover:border-zinc-700'
-              }`}
+              className={`shrink-0 rounded-full border px-3.5 py-2 text-[13px] font-medium transition active:scale-95 ${selected ? 'border-cloud-100 bg-cloud-100 text-obsidian-900' : 'border-zinc-800 bg-obsidian-800 text-zinc-200 hover:border-zinc-700'
+                }`}
             >
               {concept.emoji} {concept.label}
             </button>
@@ -1816,7 +1778,7 @@ function RecipientPicker({ selected, onSelect }: { selected: string | null; onSe
       )}
       {!normalized && (
         <p className="px-2 pt-1 text-[10px] text-zinc-400">
-          Tip demo: busca @luisa o @jose (no agendados · piden PIN)
+          Tip demo: busca @carlos o @valentina (no agendados · piden PIN)
         </p>
       )}
     </div>
@@ -1923,9 +1885,8 @@ function SlideToConfirm({
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerCancel}
         onKeyDown={handleKeyDown}
-        className={`absolute left-1 top-1 flex h-12 w-12 touch-none items-center justify-center rounded-full shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-electric-400 ${
-          disabled ? 'cursor-not-allowed bg-zinc-700 text-zinc-400' : 'cursor-grab bg-cloud-100 text-obsidian-900 active:cursor-grabbing'
-        } ${dragging ? '' : 'transition-transform duration-300'}`}
+        className={`absolute left-1 top-1 flex h-12 w-12 touch-none items-center justify-center rounded-full shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-electric-400 ${disabled ? 'cursor-not-allowed bg-zinc-700 text-zinc-400' : 'cursor-grab bg-cloud-100 text-obsidian-900 active:cursor-grabbing'
+          } ${dragging ? '' : 'transition-transform duration-300'}`}
         style={{ transform: `translateX(${offset}px)` }}
       >
         {completed ? <Check className="h-5 w-5" strokeWidth={3} /> : <ArrowRight className="h-5 w-5" strokeWidth={2.5} />}
@@ -2016,13 +1977,12 @@ function PinSheet({
           {Array.from({ length: 6 }, (_, index) => (
             <span
               key={index}
-              className={`h-3.5 w-3.5 rounded-full border transition ${
-                error
-                  ? 'border-red-400 bg-red-400'
-                  : index < pin.length
-                    ? 'border-cloud-100 bg-cloud-100'
-                    : 'border-zinc-600 bg-transparent'
-              }`}
+              className={`h-3.5 w-3.5 rounded-full border transition ${error
+                ? 'border-red-400 bg-red-400'
+                : index < pin.length
+                  ? 'border-cloud-100 bg-cloud-100'
+                  : 'border-zinc-600 bg-transparent'
+                }`}
             />
           ))}
         </div>
@@ -2180,9 +2140,8 @@ function WalletScreen({
                 role="tab"
                 aria-selected={selected}
                 onClick={() => setTab(id)}
-                className={`flex items-center justify-center gap-1.5 rounded-full py-2 text-[12px] font-semibold transition-all duration-300 ${
-                  selected ? 'bg-obsidian-900 text-cloud-100 shadow-sm' : 'text-zinc-600 hover:text-zinc-900'
-                }`}
+                className={`flex items-center justify-center gap-1.5 rounded-full py-2 text-[12px] font-semibold transition-all duration-300 ${selected ? 'bg-obsidian-900 text-cloud-100 shadow-sm' : 'text-zinc-600 hover:text-zinc-900'
+                  }`}
               >
                 <Icon className="h-3.5 w-3.5" strokeWidth={2} />
                 {label}
@@ -2239,9 +2198,8 @@ function BcvCalculator({ onUseAmount }: { onUseAmount: (bsMinor: number) => void
                 onClick={() => {
                   if (option !== unit) swapUnit()
                 }}
-                className={`rounded-full px-2.5 py-1 text-[10px] font-semibold transition ${
-                  unit === option ? 'bg-obsidian-900 text-cloud-100' : 'text-zinc-600 hover:text-zinc-900'
-                }`}
+                className={`rounded-full px-2.5 py-1 text-[10px] font-semibold transition ${unit === option ? 'bg-obsidian-900 text-cloud-100' : 'text-zinc-600 hover:text-zinc-900'
+                  }`}
               >
                 {option === 'BS' ? 'Bs.' : 'USD'}
               </button>
@@ -2385,9 +2343,8 @@ function SplitBillPanel({
                   setCustomSplitOpen(false)
                   setError(null)
                 }}
-                className={`rounded-full px-3 py-1.5 text-[11px] font-semibold transition active:scale-95 ${
-                  selected ? 'bg-obsidian-900 text-cloud-100' : 'bg-cloud-100 text-zinc-900 hover:bg-zinc-200'
-                }`}
+                className={`rounded-full px-3 py-1.5 text-[11px] font-semibold transition active:scale-95 ${selected ? 'bg-obsidian-900 text-cloud-100' : 'bg-cloud-100 text-zinc-900 hover:bg-zinc-200'
+                  }`}
               >
                 Entre {count}
               </button>
@@ -2401,9 +2358,8 @@ function SplitBillPanel({
               if (splitCount < 5) setSplitCount(5)
               setError(null)
             }}
-            className={`rounded-full px-3 py-1.5 text-[11px] font-semibold transition active:scale-95 ${
-              customSplitOpen ? 'bg-obsidian-900 text-cloud-100' : 'bg-cloud-100 text-zinc-900 hover:bg-zinc-200'
-            }`}
+            className={`rounded-full px-3 py-1.5 text-[11px] font-semibold transition active:scale-95 ${customSplitOpen ? 'bg-obsidian-900 text-cloud-100' : 'bg-cloud-100 text-zinc-900 hover:bg-zinc-200'
+              }`}
           >
             Personalizado{customSplitOpen ? ` (${splitCount})` : ''}
           </button>
@@ -2533,9 +2489,8 @@ function PresetChips({
           type="button"
           aria-pressed={value === preset}
           onClick={() => onChange(preset)}
-          className={`rounded-full px-3.5 py-2 text-[12px] font-semibold transition active:scale-95 ${
-            value === preset ? 'bg-obsidian-900 text-cloud-100' : 'bg-white text-zinc-900 hover:bg-zinc-200'
-          }`}
+          className={`rounded-full px-3.5 py-2 text-[12px] font-semibold transition active:scale-95 ${value === preset ? 'bg-obsidian-900 text-cloud-100' : 'bg-white text-zinc-900 hover:bg-zinc-200'
+            }`}
         >
           {formatMoney(preset, true)}
         </button>
@@ -2715,7 +2670,7 @@ function QrSheet({ onSimulate }: { onSimulate: (amountMinor: number) => void }) 
 
 function ProfileSheet({ onReset }: { onReset: () => void }) {
   const rows: readonly ReceiptRow[] = [
-    { label: 'Teléfono', value: '+58 414 •••• 101' },
+    { label: 'Teléfono', value: '+58 412 •••• 420' },
     { label: 'PIN transaccional', value: 'Activo · 6 dígitos' },
     { label: 'Visibilidad del muro', value: 'Amigos (por defecto)' },
     { label: 'Aprobación simple', value: `Hasta ${formatMoney(FOUR_EYES_THRESHOLD_MINOR, true)}` },
