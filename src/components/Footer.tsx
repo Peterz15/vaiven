@@ -12,7 +12,7 @@ type PhaseStatus = 'current' | 'upcoming'
 
 const PHASES: readonly { label: string; title: string; status: PhaseStatus }[] = [
   { label: 'Hoy', title: 'Demo interactiva', status: 'current' },
-  { label: 'Próximo', title: 'al instante', status: 'upcoming' },
+  { label: 'Próximo', title: 'Lista de espera', status: 'upcoming' },
   { label: 'Luego', title: 'Beta cerrada', status: 'upcoming' },
   { label: 'Después', title: 'Comercios y bancos', status: 'upcoming' },
 ]
@@ -24,11 +24,11 @@ export default function Footer({ onJoinBeta }: FooterProps) {
         {/* Closing CTA */}
         <div className="grid grid-cols-1 gap-8 md:grid-cols-12 md:items-end md:gap-10">
           <h2 className="text-3xl font-extrabold leading-[1.06] tracking-[-0.03em] text-balance text-cloud-100 sm:text-4xl md:col-span-8 lg:text-5xl xl:text-6xl">
-            La beta abre por invitación. <span className="text-cloud-400">Guarda tu lugar.</span>
+            La beta abre por invitación. <span className="text-cloud-300">Guarda tu lugar.</span>
           </h2>
           <div className="md:col-span-4 md:justify-self-end">
             <Button className="w-full sm:w-auto" onClick={onJoinBeta}>
-              Únete a la Beta
+              Reserva tu @usuario
               <ArrowRight className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
             </Button>
           </div>
@@ -36,7 +36,7 @@ export default function Footer({ onJoinBeta }: FooterProps) {
 
         {/* Roadmap timeline: vertical on mobile/sm, 4-col horizontal on tablet (md) & desktop */}
         <div className="mt-16 sm:mt-20 lg:mt-24">
-          <h3 className="text-xs font-semibold uppercase tracking-[0.2em] text-cloud-400">Hoja de ruta</h3>
+          <h3 className="text-xs font-semibold uppercase tracking-[0.2em] text-cloud-300">Hoja de ruta</h3>
           <ol className="mt-8 grid grid-cols-1 md:grid-cols-4">
             {PHASES.map((phase) => {
               const current = phase.status === 'current'
@@ -74,8 +74,8 @@ export default function Footer({ onJoinBeta }: FooterProps) {
           >
             <img src={logoVaiven} alt="Vaivén" className="h-6 w-auto object-contain" />
           </a>
-          <p className="text-xs text-cloud-400">En construcción — La red social de pagos de Venezuela</p>
-          <p className="text-xs text-cloud-400">© {CURRENT_YEAR} Vaivén. Hecho en 🇻🇪</p>
+          <p className="text-xs text-cloud-300">En construcción — La red social de pagos de Venezuela</p>
+          <p className="text-xs text-cloud-300">© {CURRENT_YEAR} Vaivén. Hecho en 🇻🇪</p>
         </div>
       </div>
     </footer>

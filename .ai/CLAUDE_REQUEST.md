@@ -1,25 +1,19 @@
-# Prompt de auditoría — Datos de prueba venezolanos en PhoneSimulator
+# Prompt de auditoría — Eliminación de la franja "Acceso anticipado · Beta cerrada" en Features
 
 > Copia y pega este prompt completo en una sesión de auditoría externa (Claude, Gemini, etc.).
 
 ---
 
-Eres un auditor senior de frontend y lógica financiera. Revisa la actualización de datos simulados en `PhoneSimulator.tsx` y `ChapterVignettes.tsx` de **Vaivén**.
-
-## Reglas de negocio que NO se pueden violar
-1. El libro mayor (`ledger`) debe reconciliar exactamente en enteros (céntimos) con los movimientos `COMPLETED` de `activity` y no usar `float`.
-2. El muro social (`wall`) nunca muestra montos ni moneda.
-3. Todos los montos en `Mis Movimientos` y el saldo principal usan `tabular-nums`.
+Eres un auditor senior de frontend. Revisa la eliminación del bloque `"Acceso anticipado · Beta cerrada"` en `src/components/Features.tsx` de **Vaivén**.
 
 ## Archivos a revisar
-- `src/components/PhoneSimulator.tsx` (`USER`, `CONTACTS`, `DIRECTORY`, `QR_PAYER`, `initialsOf`, `createInitialBank`, `MovementRow`, `ProfileSheet`)
-- `src/components/ChapterVignettes.tsx` (`SPEED_STEPS`)
+- `src/components/Features.tsx`
+- `src/components/Security.tsx` (transición y divisor superior)
 
 ## Qué debes verificar
-1. **Integridad del ledger:** comprueba que la suma de `ledger` en `createInitialBank()` produce exactamente `42_500_00` (`Bs. 42.500,00`) y coincide 1:1 con los movimientos `COMPLETED`.
-2. **Iniciales:** verifica que `initialsOf` devuelve `FT` para `"Fulanito de Tal"`, `JR` para `"José Rojas"`, `MG` para `"María González"`, `LM` para `"Luis Méndez"` y `AV` para `"Andrea Vargas"`, y maneja nombres de una sola palabra sin fallar.
-3. **Flujo de PIN:** confirma que los contactos agendados (`@jose`, `@maria`, `@luis`, `@andrea`) envían rápido sin PIN y los no agendados (`@carlos`, `@valentina`) requieren PIN de 6 dígitos.
-4. **Privacidad en el muro:** confirma que `wall` no expone montos ni moneda.
+1. **Sin líneas duplicadas ni espacio excesivo:** confirma que entre `"Y además"` (final de `Features`) y `"Seguridad · Beta cerrada"` (`Security`) existe un único divisor `border-t border-white/[0.08]` y un ritmo vertical equilibrado (`pb-16 sm:pb-20 lg:pb-24` + `py-20 sm:py-24 lg:py-32`).
+2. **Código limpio:** verifica que no quedaron imports, props ni estilos sin uso en `Features.tsx` ni referencias rotas en la landing.
+3. **Coherencia visual:** paleta Obsidian (`#09090B`), Azul Eléctrico (`#3B82F6`) y blanco intacta, y CTAs `"Reserva tu @usuario →"` activos en `Hero` y `Footer`.
 
 ## Formato de respuesta
 Para cada hallazgo: **severidad** (crítica/alta/media/baja), **archivo:línea**, **problema**, **solución accionable con el código del parche**.

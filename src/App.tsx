@@ -26,7 +26,7 @@ export default function App() {
         <Navbar />
         <main>
           <Hero onJoinBeta={openBeta} />
-          <Features onJoinBeta={openBeta} />
+          <Features />
           <Security />
         </main>
         <Footer onJoinBeta={openBeta} />

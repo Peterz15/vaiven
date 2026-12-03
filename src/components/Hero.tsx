@@ -10,7 +10,7 @@ export default function Hero({ onJoinBeta }: HeroProps) {
   return (
     <section
       aria-labelledby="hero-title"
-      className="relative pt-24 pb-16 sm:pt-28 sm:pb-20 md:pt-32 lg:pt-36 lg:pb-28"
+      className="relative pt-24 pb-20 sm:pt-28 sm:pb-24 md:pt-32 lg:pt-36 lg:pb-28"
     >
       <div className="mx-auto max-w-7xl px-5 sm:px-8">
         <div className="grid grid-cols-1 items-center gap-12 md:gap-14 lg:grid-cols-12 lg:gap-10">
@@ -33,7 +33,7 @@ export default function Hero({ onJoinBeta }: HeroProps) {
               Envía dinero a tus amigos <span className="text-electric-500">al instante</span>.
             </h1>
 
-            <p className="mt-6 max-w-xl text-base leading-relaxed text-pretty text-cloud-400 sm:mt-8 sm:text-lg lg:text-xl">
+            <p className="mt-6 max-w-xl text-base leading-relaxed text-pretty text-cloud-300 sm:mt-8 sm:text-lg lg:text-xl">
               Olvídate de pedir datos bancarios, perder tiempo y convierte cada pago en una historia en tu muro.
             </p>
 

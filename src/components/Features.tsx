@@ -1,11 +1,5 @@
 import type { ReactNode } from 'react'
-import { ArrowRight } from 'lucide-react'
 import { SpeedVignette, FeeVignette, PrivacyVignette } from './ChapterVignettes'
-import Button from './ui/Button'
-
-interface FeaturesProps {
-  onJoinBeta: () => void
-}
 
 interface Chapter {
   id: string
@@ -58,12 +52,12 @@ const ALSO: readonly { title: string; body: string }[] = [
   },
 ]
 
-export default function Features({ onJoinBeta }: FeaturesProps) {
+export default function Features() {
   return (
     <section
       id="features"
       aria-labelledby="features-title"
-      className="relative scroll-mt-16 border-t border-white/[0.08] py-16 sm:py-24 lg:py-32"
+      className="relative scroll-mt-20 border-t border-white/[0.08] pt-20 pb-16 sm:pt-24 sm:pb-20 lg:pt-32 lg:pb-24"
     >
       <div className="mx-auto max-w-7xl px-5 sm:px-8">
         {/* Editorial header */}
@@ -79,7 +73,7 @@ export default function Features({ onJoinBeta }: FeaturesProps) {
               Compartir con amigos no debería sentirse como un trámite.
             </h2>
           </div>
-          <p className="max-w-md text-sm leading-relaxed text-cloud-400 sm:text-base md:col-span-5 lg:col-span-4 lg:col-start-9">
+          <p className="max-w-md text-sm leading-relaxed text-cloud-300 sm:text-base md:col-span-5 lg:col-span-4 lg:col-start-9">
             Estás explorando nuestra etapa de <span className="font-medium text-cloud-100">Beta cerrada</span>: tres
             decisiones de producto diseñadas para probarlas primero con tu círculo cercano.
           </p>
@@ -136,22 +130,6 @@ export default function Features({ onJoinBeta }: FeaturesProps) {
               </div>
             ))}
           </dl>
-        </div>
-
-        {/* Closed beta bridge CTA */}
-        <div className="mt-12 flex flex-col items-start justify-between gap-6 border-t border-white/[0.08] pt-8 sm:mt-16 sm:pt-10 md:flex-row md:items-center">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-electric-400">
-              Acceso anticipado · Beta cerrada
-            </p>
-            <p className="mt-2 text-base font-semibold tracking-tight text-cloud-100 sm:text-lg">
-              Abrimos cupos por lotes para los primeros grupos de amigos en Venezuela.
-            </p>
-          </div>
-          <Button className="w-full shrink-0 sm:w-auto" onClick={onJoinBeta}>
-            Únete a la Beta
-            <ArrowRight className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-          </Button>
         </div>
       </div>
     </section>

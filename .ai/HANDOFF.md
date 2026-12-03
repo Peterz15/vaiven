@@ -1,11 +1,87 @@
 # Handoff — Estado del Proyecto Vaivén
 
 > **Última actualización:** 2026-12-03
-> **Actualizado por:** Antigravity — Datos de prueba venezolanos en PhoneSimulator y orden de Navbar
+> **Actualizado por:** Antigravity — Eliminación de la franja "Acceso anticipado · Beta cerrada" en Features.tsx
 
 ---
 
 ## ✅ Listo para Revisión
+
+### 0000000000000000. Eliminación de la franja "Acceso anticipado · Beta cerrada"
+
+| Campo | Detalle |
+|---|---|
+| **Módulo / feature** | Landing (`src/components/Features.tsx`) |
+| **Fecha** | 2026-12-03 |
+| **Verificación** | `npx tsc -p tsconfig.app.json --noEmit` ✅ · `npm run lint`: 0 errores, 2 warnings `react(refs)` preexistentes · `npm run build` ✅ (`187ms`) |
+
+**Cambios**
+- Eliminado el bloque completo `"Acceso anticipado · Beta cerrada"` y su titular `"Abrimos cupos por lotes para los primeros grupos de amigos en Venezuela."` (junto con su `border-t`).
+- Ajustado el padding inferior de `Features` (`pt-20 pb-16 sm:pt-24 sm:pb-20 lg:pt-32 lg:pb-24`) para una transición limpia hacia el único divisor superior de `Security`.
+
+### 000000000000000. Retiro del botón intermedio en "Acceso anticipado · Beta cerrada"
+
+| Campo | Detalle |
+|---|---|
+| **Módulo / feature** | Landing (`Features.tsx`, `App.tsx`) |
+| **Fecha** | 2026-12-03 |
+| **Verificación** | `npx tsc -p tsconfig.app.json --noEmit` ✅ · `npm run lint`: 0 errores, 2 warnings `react(refs)` preexistentes · `npm run build` ✅ (`210ms`) |
+
+**Archivos modificados**
+
+```
+src/components/Features.tsx — Retirado el botón "Reserva tu @usuario →", imports ArrowRight/Button, FeaturesProps y onJoinBeta;
+                              franja "Acceso anticipado · Beta cerrada" ajustada a bloque limpio de ancho completo (max-w-2xl en el titular)
+src/App.tsx                 — Retirada la prop onJoinBeta de <Features /> (se mantienen Hero y Footer intactos)
+```
+
+### 00000000000000. Pulido UI/UX Mobile (conversión, ritmo vertical, contraste, menú y estados)
+
+| Campo | Detalle |
+|---|---|
+| **Módulo / feature** | Landing (`ChapterVignettes.tsx`, `Navbar.tsx`, `Hero.tsx`, `Features.tsx`, `Security.tsx`, `Footer.tsx`) y Simulador (`PhoneSimulator.tsx`) |
+| **Fecha** | 2026-12-03 |
+| **Verificación** | `npx tsc -p tsconfig.app.json --noEmit` ✅ · `npm run lint`: 0 errores, 2 warnings `react(refs)` preexistentes · `npm run build` ✅ (`221ms`) · Desbloqueo síncrono de `document.body.style.overflow` al cerrar menú móvil o navegar a anclas ✅ |
+
+**Archivos modificados**
+
+```
+src/components/ChapterVignettes.tsx — Retirado enlace "Descúbrelo en la demo interactiva ↗" (y ArrowUpRight) de PrivacyVignette
+src/components/PhoneSimulator.tsx   — Chip secundario (border-electric-600/25 bg-electric-500/10) para "Simular aprobación del operador";
+                                      compactDetail() + leading-snug sin truncamiento abrupto en "Mitad del Ridery";
+                                      cierre del mockup móvil (-mb-[88px], ring-1 ring-white/[0.08]), degradado inferior protector + pb-32 en tabpanel;
+                                      ActivitySkeleton al cambiar pestañas, estados empty en MovementList/WallList,
+                                      alerta role="alert" + aria-invalid en TopUpSheet (referencia duplicada), h-11 w-11 en botón ocultar saldo
+src/components/Navbar.tsx           — Backdrop oscuro uniforme (bg-obsidian-950/90 backdrop-blur-md) al abrir menú móvil,
+                                      bloqueo de scroll del body con liberación síncrona en closeMenu() + cleanup en unmount/Escape/resize,
+                                      áreas táctiles >= 44px (h-11 w-11, min-h-12)
+src/components/Hero.tsx             — Ritmo inferior pb-20 sm:pb-24 y contraste mejorado en bajada (text-cloud-300)
+src/components/Features.tsx         — Ritmo vertical py-20 sm:py-24 lg:py-32, scroll-mt-20 y contraste en subtítulo (text-cloud-300)
+src/components/Security.tsx         — Ritmo vertical py-20 sm:py-24 lg:py-32, scroll-mt-20 y contraste en párrafo intro (text-cloud-300)
+src/components/Footer.tsx           — Contraste reforzado en "Guarda tu lugar.", título "Hoja de ruta" y textos legales (text-cloud-300)
+```
+
+### 0000000000000. Correcciones Mobile en vaiven.io (5 ajustes)
+
+| Campo | Detalle |
+|---|---|
+| **Módulo / feature** | Simulador (`PhoneSimulator.tsx`) y Landing (`Footer.tsx`, `ChapterVignettes.tsx`, `Features.tsx`) |
+| **Fecha** | 2026-12-03 |
+| **Verificación** | `npx tsc -p tsconfig.app.json --noEmit` ✅ · `npm run lint`: 0 errores, 2 warnings `react(refs)` preexistentes · `npm run build` ✅ (`319ms`) · `grep` confirma 0 ocurrencias restantes de `"Únete a la Beta"` |
+
+**Archivos modificados**
+
+```
+src/components/PhoneSimulator.tsx   — (1) pb-28 aplicado al tabpanel de Mis Movimientos/Muro Social + min-h-0 flex-1 pt-5 en el sheet blanco
+                                      y cabecera compactada (pb-4) para que la barra flotante no tape movimientos ni la nota de privacidad;
+                                      tabular-nums en likes y shrink-0 en ShieldCheck
+                                      (2) Carrusel "Envío rápido" ajustado a gap-2 px-4 scroll-pl-4 y whitespace-nowrap para que @andrea no se corte
+src/components/Footer.tsx           — (3) Hito "Próximo" corregido de "al instante" a "Lista de espera"
+                                      (5) CTA de cierre unificado a "Reserva tu @usuario →"
+src/components/ChapterVignettes.tsx — (4) Filas de "Privacidad por diseño" con flex items-start + dd inline-flex items-start justify-end gap-1.5
+                                      y Check con mt-0.5 shrink-0 para mantener el check pegado a "Solo amigos en común" en saltos de línea móviles
+src/components/Features.tsx         — (5) CTA intermedio de Acceso anticipado unificado a "Reserva tu @usuario →"
+```
 
 ### 000000000000. Datos de prueba cotidianos de Venezuela en PhoneSimulator
 

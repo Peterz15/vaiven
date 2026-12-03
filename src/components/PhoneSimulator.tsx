@@ -9,6 +9,7 @@ import {
   type SetStateAction,
 } from 'react'
 import {
+  AlertCircle,
   ArrowDownToLine,
   ArrowLeftRight,
   ArrowRight,
@@ -998,7 +999,7 @@ export default function PhoneSimulator() {
       id="simulator"
       role="region"
       aria-label="Demo interactiva de Vaivén"
-      className="relative origin-top max-[400px]:-mb-[104px] max-[400px]:scale-[0.86]"
+      className="relative origin-top max-[400px]:-mb-[88px] max-[400px]:scale-[0.86]"
     >
       {/* Hardware buttons */}
       <div aria-hidden="true" className="absolute -left-[3px] top-[120px] h-8 w-[3px] rounded-l bg-zinc-700" />
@@ -1007,7 +1008,7 @@ export default function PhoneSimulator() {
       <div aria-hidden="true" className="absolute -right-[3px] top-[190px] h-20 w-[3px] rounded-r bg-zinc-700" />
 
       {/* Phone frame */}
-      <div className="relative h-[740px] w-[360px] select-none overflow-hidden rounded-[48px] border-[8px] border-zinc-800 bg-obsidian-900 text-cloud-100 shadow-2xl shadow-black/60">
+      <div className="relative h-[740px] w-[360px] select-none overflow-hidden rounded-[48px] border-[8px] border-zinc-800 bg-obsidian-900 text-cloud-100 shadow-2xl shadow-black/60 ring-1 ring-white/[0.08]">
         {/* Dynamic Island */}
         <div
           aria-hidden="true"
@@ -1061,7 +1062,15 @@ export default function PhoneSimulator() {
           )}
         </div>
 
-        {(screen === 'home' || screen === 'wallet') && <FloatingNav active={navActive} onSelect={handleNav} />}
+        {(screen === 'home' || screen === 'wallet') && (
+          <>
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-24 bg-gradient-to-t from-cloud-100 via-cloud-100/90 to-transparent"
+            />
+            <FloatingNav active={navActive} onSelect={handleNav} />
+          </>
+        )}
 
         {/* Bottom sheets */}
         {sheet === 'topup' && (
@@ -1160,8 +1169,8 @@ function FloatingNav({ active, onSelect }: { active: NavTab; onSelect: (tab: Nav
   ]
   return (
     <nav
-      aria-label="Navegación principal"
-      className="absolute bottom-6 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-obsidian-900 p-1.5 shadow-2xl shadow-black/40 ring-1 ring-white/10"
+      aria-label="Navegación de la demo"
+      className="absolute bottom-5 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-obsidian-900 p-1.5 shadow-2xl shadow-black/40 ring-1 ring-white/10"
     >
       {items.map(({ tab, icon: Icon, label }) => {
         const isActive = active === tab
@@ -1217,6 +1226,25 @@ function HomeScreen({
 }) {
   const sheetRef = useRef<HTMLDivElement>(null)
   const activityRef = useRef<HTMLDivElement>(null)
+  const [tabLoading, setTabLoading] = useState(false)
+  const tabTimerRef = useRef<number | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (tabTimerRef.current !== null) window.clearTimeout(tabTimerRef.current)
+    }
+  }, [])
+
+  const handleTabSwitch = (nextTab: ActivityTab) => {
+    if (nextTab === activityTab) return
+    onActivityTabChange(nextTab)
+    setTabLoading(true)
+    if (tabTimerRef.current !== null) window.clearTimeout(tabTimerRef.current)
+    tabTimerRef.current = window.setTimeout(() => {
+      setTabLoading(false)
+      tabTimerRef.current = null
+    }, 220)
+  }
 
   useEffect(() => {
     if (scrollSignal === 0) return
@@ -1236,7 +1264,7 @@ function HomeScreen({
     <div className="flex h-full flex-col bg-obsidian-900">
       {/* ── Dark header ── */}
       <StatusBar />
-      <div className="shrink-0 px-5 pb-5">
+      <div className="shrink-0 px-5 pb-4">
         <div className="flex items-center justify-between">
           <img src={logoVaiven} alt="Vaivén" className="h-6 w-auto object-contain" />
           <span className="rounded-full border border-zinc-800 bg-obsidian-800 px-3 py-1.5 text-[11px] font-semibold text-zinc-300">
@@ -1256,7 +1284,7 @@ function HomeScreen({
             type="button"
             onClick={onToggleHide}
             aria-label={hideBalance ? 'Mostrar saldos' : 'Ocultar saldos'}
-            className="mb-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-obsidian-800 text-zinc-300 transition hover:text-cloud-100 active:scale-95"
+            className="mb-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-obsidian-800 text-zinc-300 transition hover:text-cloud-100 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-electric-400"
           >
             {hideBalance ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
           </button>
@@ -1279,10 +1307,10 @@ function HomeScreen({
         </div>
 
         {/* Quick send carousel */}
-        <p className="mb-2.5 mt-4 text-xs font-semibold text-zinc-400">
+        <p className="mb-2 mt-3.5 text-xs font-semibold text-zinc-400">
           {mode === 'send' ? 'Envío rápido' : 'Solicitud rápida'}
         </p>
-        <div className="vv-no-scrollbar -mx-5 flex gap-3.5 overflow-x-auto px-5">
+        <div className="vv-no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-4 scroll-pl-4">
           <button
             type="button"
             onClick={() => onOpenSend(null, mode)}
@@ -1304,7 +1332,7 @@ function HomeScreen({
               <span className="transition group-hover:scale-105 group-active:scale-95">
                 <Avatar username={contact.username} size="lg" />
               </span>
-              <span className="w-full truncate text-center text-[11px] text-zinc-400 group-hover:text-cloud-100">
+              <span className="whitespace-nowrap text-center text-[11px] text-zinc-400 group-hover:text-cloud-100">
                 @{contact.username}
               </span>
             </button>
@@ -1315,7 +1343,7 @@ function HomeScreen({
       {/* ── White sheet ── */}
       <div
         ref={sheetRef}
-        className="vv-no-scrollbar relative flex-1 overflow-y-auto rounded-t-[32px] bg-cloud-100 px-5 pb-32 pt-6 text-zinc-900"
+        className="vv-no-scrollbar relative min-h-0 flex-1 overflow-y-auto rounded-t-[32px] bg-cloud-100 px-5 pb-6 pt-5 text-zinc-900"
       >
         <div className="grid grid-cols-4 gap-2">
           {quickActions.map(({ id, icon: Icon, label }) => (
@@ -1333,7 +1361,7 @@ function HomeScreen({
           ))}
         </div>
 
-        <div ref={activityRef} className="mt-7">
+        <div ref={activityRef} className="mt-5">
           <div className="flex items-center justify-between">
             <h4 className="text-base font-bold tracking-tight">Actividad reciente</h4>
             {activityTab === 'social' && (
@@ -1350,8 +1378,8 @@ function HomeScreen({
                 type="button"
                 role="tab"
                 aria-selected={activityTab === tab}
-                onClick={() => onActivityTabChange(tab)}
-                className={`rounded-full py-2 text-[12px] font-semibold transition ${activityTab === tab ? 'bg-obsidian-900 text-cloud-100' : 'text-zinc-600 hover:text-zinc-900'
+                onClick={() => handleTabSwitch(tab)}
+                className={`min-h-10 rounded-full py-2 text-[12px] font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-electric-500 ${activityTab === tab ? 'bg-obsidian-900 text-cloud-100' : 'text-zinc-600 hover:text-zinc-900'
                   }`}
               >
                 {tab === 'mine' ? 'Mis Movimientos' : 'Muro Social'}
@@ -1359,8 +1387,10 @@ function HomeScreen({
             ))}
           </div>
 
-          <div role="tabpanel" className="mt-4">
-            {activityTab === 'mine' ? (
+          <div role="tabpanel" className="mt-4 pb-32">
+            {tabLoading ? (
+              <ActivitySkeleton />
+            ) : activityTab === 'mine' ? (
               <MovementList activity={activity} highlightId={highlightId} onSettle={onSettle} />
             ) : (
               <WallList wall={wall} highlightId={highlightId} onToggleLike={onToggleLike} />
@@ -1383,6 +1413,27 @@ function settleLabel(item: ActivityItem): string {
   return 'Simular aprobación del operador'
 }
 
+function compactDetail(detail: string): string {
+  return detail.replace(/^(Enviado|Recibido)\s*·\s*/i, '')
+}
+
+function ActivitySkeleton() {
+  return (
+    <div aria-busy="true" aria-label="Cargando actividad" className="space-y-3 py-1">
+      {Array.from({ length: 3 }).map((_, idx) => (
+        <div key={idx} className="flex items-center gap-3 py-1.5">
+          <span aria-hidden="true" className="h-10 w-10 shrink-0 animate-pulse rounded-full bg-zinc-200/80" />
+          <div className="flex-1 space-y-2">
+            <span aria-hidden="true" className="block h-3.5 w-24 animate-pulse rounded bg-zinc-200/80" />
+            <span aria-hidden="true" className="block h-3 w-36 animate-pulse rounded bg-zinc-200/70" />
+          </div>
+          <span aria-hidden="true" className="h-3.5 w-16 shrink-0 animate-pulse rounded bg-zinc-200/80" />
+        </div>
+      ))}
+    </div>
+  )
+}
+
 function MovementList({
   activity,
   highlightId,
@@ -1392,6 +1443,16 @@ function MovementList({
   highlightId: string | null
   onSettle: (id: string) => void
 }) {
+  if (activity.length === 0) {
+    return (
+      <div className="flex flex-col items-center rounded-2xl border border-zinc-200/80 bg-white px-4 py-8 text-center">
+        <ArrowLeftRight className="h-5 w-5 text-zinc-400" strokeWidth={1.75} aria-hidden="true" />
+        <p className="mt-2 text-[13px] font-semibold text-zinc-900">Aún no tienes movimientos</p>
+        <p className="mt-1 text-[11px] text-zinc-600">Envía a un amigo o recarga tu saldo para empezar.</p>
+      </div>
+    )
+  }
+
   const groups: readonly { day: DayGroup; label: string }[] = [
     { day: 'today', label: 'Hoy' },
     { day: 'yesterday', label: 'Ayer' },
@@ -1426,13 +1487,13 @@ function MovementRow({
   onSettle: (id: string) => void
 }) {
   const pending = item.status !== 'COMPLETED'
-  const amountClass = pending ? 'text-zinc-600' : item.sign > 0 ? 'text-success' : 'text-zinc-900'
+  const amountClass = pending ? 'text-zinc-600' : item.sign > 0 ? 'text-emerald-600' : 'text-zinc-900'
   const KindIcon: LucideIcon | null =
     item.kind === 'topup' ? ArrowDownToLine : item.kind === 'withdrawal' ? ArrowUpFromLine : null
 
   return (
     <li
-      className={`-mx-2 flex items-center gap-3 rounded-2xl px-2 py-2.5 transition-colors ${highlighted ? 'animate-slide-up bg-white' : ''
+      className={`-mx-2 flex items-start gap-3 rounded-2xl px-2 py-2.5 transition-colors ${highlighted ? 'animate-slide-up bg-white' : ''
         }`}
     >
       {item.counterparty ? (
@@ -1443,16 +1504,18 @@ function MovementRow({
         </span>
       )}
       <div className="min-w-0 flex-1">
-        <p className="truncate text-[13px] font-semibold">{item.title}</p>
-        <p className="truncate text-[11px] text-zinc-600">
-          {item.detail} · {item.time}
+        <p className="truncate text-[13px] font-semibold leading-snug text-zinc-900">{item.title}</p>
+        <p className="mt-0.5 text-[11px] leading-snug text-zinc-600">
+          {compactDetail(item.detail)} <span className="text-zinc-400">·</span>{' '}
+          <span className="whitespace-nowrap tabular-nums">{item.time}</span>
         </p>
         {pending && (
           <button
             type="button"
             onClick={() => onSettle(item.id)}
-            className="mt-0.5 text-[10px] font-semibold text-zinc-900 underline underline-offset-2 hover:text-zinc-600"
+            className="mt-1.5 inline-flex min-h-7 items-center gap-1 rounded-full border border-electric-600/25 bg-electric-500/10 px-2.5 py-1 text-[10px] font-semibold text-electric-700 transition hover:bg-electric-500/15 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-electric-500"
           >
+            <Check className="h-3 w-3 shrink-0" strokeWidth={2.2} aria-hidden="true" />
             {settleLabel(item)}
           </button>
         )}
@@ -1464,8 +1527,8 @@ function MovementRow({
         </p>
         {item.secondary && <p className="text-[10px] text-zinc-600">{item.secondary}</p>}
         {pending && (
-          <span className="mt-0.5 inline-flex items-center gap-1 rounded-full border border-zinc-200 px-2 py-0.5 text-[10px] font-medium text-zinc-600">
-            <Clock className="h-2.5 w-2.5" /> {statusLabel(item)}
+          <span className="mt-1 inline-flex items-center gap-1 rounded-full border border-zinc-200 bg-white px-2 py-0.5 text-[10px] font-medium text-zinc-600">
+            <Clock className="h-2.5 w-2.5 shrink-0" /> {statusLabel(item)}
           </span>
         )}
       </div>
@@ -1482,6 +1545,16 @@ function WallList({
   highlightId: string | null
   onToggleLike: (postId: string) => void
 }) {
+  if (wall.length === 0) {
+    return (
+      <div className="flex flex-col items-center rounded-2xl border border-zinc-200/80 bg-white px-4 py-8 text-center">
+        <Users className="h-5 w-5 text-zinc-400" strokeWidth={1.75} aria-hidden="true" />
+        <p className="mt-2 text-[13px] font-semibold text-zinc-900">Tu muro está tranquilo</p>
+        <p className="mt-1 text-[11px] text-zinc-600">Cuando envíes o recibas con nota visible aparecerá aquí.</p>
+      </div>
+    )
+  }
+
   return (
     <div>
       <ul className="divide-y divide-zinc-200">
@@ -1516,7 +1589,7 @@ function WallList({
                     onClick={() => onToggleLike(post.id)}
                     aria-pressed={post.liked}
                     aria-label={`Me gusta (${post.likes})`}
-                    className={`flex items-center gap-1 text-[11px] font-semibold transition active:scale-90 ${post.liked ? 'text-red-500' : 'text-zinc-600 hover:text-zinc-900'
+                    className={`flex items-center gap-1 text-[11px] font-semibold tabular-nums transition active:scale-90 ${post.liked ? 'text-red-500' : 'text-zinc-600 hover:text-zinc-900'
                       }`}
                   >
                     <Heart className="h-3.5 w-3.5" fill={post.liked ? 'currentColor' : 'none'} />
@@ -1529,8 +1602,8 @@ function WallList({
           )
         })}
       </ul>
-      <p className="mt-3 flex items-center justify-center gap-1.5 text-[11px] text-zinc-600">
-        <ShieldCheck className="h-3.5 w-3.5" /> Los montos y la moneda nunca se muestran en el muro
+      <p className="mt-4 flex items-center justify-center gap-1.5 text-center text-[11px] text-zinc-600">
+        <ShieldCheck className="h-3.5 w-3.5 shrink-0" /> Los montos y la moneda nunca se muestran en el muro
       </p>
     </div>
   )
@@ -2563,10 +2636,23 @@ function TopUpSheet({
         inputMode="numeric"
         placeholder="Ej. 004512"
         aria-label="Número de referencia de la operación"
-        className="w-full rounded-2xl border border-zinc-200 px-4 py-3 text-[14px] font-medium outline-none transition focus:border-obsidian-900"
+        aria-invalid={Boolean(error)}
+        className={`w-full rounded-2xl border px-4 py-3 text-[14px] font-medium tabular-nums outline-none transition focus-visible:ring-2 ${
+          error
+            ? 'border-red-500 bg-red-50/40 focus:border-red-600 focus-visible:ring-red-500/25'
+            : 'border-zinc-200 focus:border-obsidian-900 focus-visible:ring-electric-500/25'
+        }`}
       />
       <p className="mt-1.5 text-[10px] text-zinc-600">Tip demo: usa 458201 para ver el rechazo de duplicados.</p>
-      {error && <p className="mt-2 text-[12px] font-medium text-red-600">{error}</p>}
+      {error && (
+        <div
+          role="alert"
+          className="mt-2.5 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-[11px] font-medium leading-snug text-red-700"
+        >
+          <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-red-600" strokeWidth={2} aria-hidden="true" />
+          <span>{error}</span>
+        </div>
+      )}
 
       <PrimaryButton onClick={() => setError(onSubmit(method, amount, reference))} disabled={reference.length < 6}>
         Enviar comprobante

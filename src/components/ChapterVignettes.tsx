@@ -1,4 +1,4 @@
-import { ArrowUpRight, Check, Lock } from 'lucide-react'
+import { Check, Lock } from 'lucide-react'
 import { formatMoney } from '../lib/money'
 
 const FRAME = 'rounded-2xl border border-white/[0.08] bg-obsidian-850/60 p-5 sm:p-6 lg:p-8'
@@ -84,22 +84,15 @@ export function PrivacyVignette() {
       </div>
       <dl className="mt-6 divide-y divide-white/[0.08] border-y border-white/[0.08] text-sm">
         {PRIVACY_RULES.map((rule) => (
-          <div key={rule.label} className="flex items-baseline justify-between gap-4 py-3.5">
-            <dt className="text-cloud-400">{rule.label}</dt>
-            <dd className="inline-flex items-center gap-1.5 text-right font-semibold text-cloud-100">
-              <Check className="h-3.5 w-3.5 text-electric-400" strokeWidth={2} aria-hidden="true" />
-              {rule.value}
+          <div key={rule.label} className="flex items-start justify-between gap-4 py-3.5">
+            <dt className="shrink-0 text-cloud-400">{rule.label}</dt>
+            <dd className="inline-flex items-start justify-end gap-1.5 text-right font-semibold text-cloud-100">
+              <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-electric-400" strokeWidth={2} aria-hidden="true" />
+              <span>{rule.value}</span>
             </dd>
           </div>
         ))}
       </dl>
-      <a
-        href="#simulator"
-        className="mt-5 inline-flex min-h-10 items-center gap-1.5 rounded-full text-xs font-semibold text-cloud-300 transition-colors duration-150 hover:text-cloud-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-electric-400"
-      >
-        Descúbrelo en la demo interactiva
-        <ArrowUpRight className="h-3.5 w-3.5 text-electric-400" strokeWidth={2} aria-hidden="true" />
-      </a>
     </div>
   )
 }

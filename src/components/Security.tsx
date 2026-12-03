@@ -41,7 +41,7 @@ export default function Security() {
     <section
       id="security"
       aria-labelledby="security-title"
-      className="relative scroll-mt-16 border-t border-white/[0.08] py-16 sm:py-24 lg:py-32"
+      className="relative scroll-mt-20 border-t border-white/[0.08] py-20 sm:py-24 lg:py-32"
     >
       <div className="mx-auto grid max-w-7xl grid-cols-1 gap-12 px-5 sm:px-8 lg:grid-cols-12 lg:gap-10">
         {/* Intro + pull quote + beta access */}
@@ -55,7 +55,7 @@ export default function Security() {
           >
             Construida para Venezuela.
           </h2>
-          <p className="mt-5 text-sm leading-relaxed text-cloud-400 sm:mt-6 sm:text-base">
+          <p className="mt-5 text-sm leading-relaxed text-cloud-300 sm:mt-6 sm:text-base">
             Desde el primer día de la Beta cerrada, Vaivén opera con controles pensados para el contexto local:
             extorsión digital, ingeniería social y exposición de datos financieros.
           </p>
